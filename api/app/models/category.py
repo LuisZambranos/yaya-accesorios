@@ -17,7 +17,9 @@ class Category(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
-    display_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    display_order: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
 
     products: Mapped[list["Product"]] = relationship(
         back_populates="category",
