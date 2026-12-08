@@ -4,31 +4,110 @@
 
 @layer base {
   :root {
-    --yaya-bg: #fdf9fa;
-    --yaya-surface: #f7eff1;
-    --yaya-wine: #521528;
-    --yaya-muted: #7a5c65;
-    --yaya-accent: #e04f82;
-    --yaya-gold: #c5a059;
+    /* ── Paleta Accesorios Yaya (Regla 80 / 15 / 5) en canales RGB para soportar opacidad ── */
+    --yaya-bg: 253 249 250;          /* #FDF9FA — Lienzo principal (80%) */
+    --yaya-surface: 247 239 241;     /* #F7EFF1 — Tarjetas rosa polvo */
+    --yaya-white: 255 255 255;       /* #FFFFFF — Superficies elevadas / inputs */
+    --yaya-wine: 82 21 40;           /* #521528 — Contraste editorial / CTAs (15%) */
+    --yaya-wine-hover: 62 15 30;     /* #3E0F1E — Hover primario */
+    --yaya-muted: 122 92 101;        /* #7A5C65 — Texto secundario / metadatos */
+    --yaya-accent: 224 79 130;       /* #E04F82 — Acento fucsia/rosa (5%) */
+    --yaya-accent-soft: 244 182 203; /* #F4B6CB — Rosa suave decorativo */
+    --yaya-gold: 197 160 89;         /* #C5A059 — Dorado cepillado */
+    --yaya-success: 16 185 129;      /* #10B981 — Estado conectado / disponible */
+
+    /* ── Dimensiones de layout reutilizables ── */
+    --navbar-height-mobile: 4.5rem;
+    --navbar-height-desktop: 5rem;
+    --hero-min-height: 540px;
+    --hero-max-height: 860px;
+
+    /* ── Radios del sistema ── */
+    --radius-card: 1.75rem;
+    --radius-hero: 2.25rem;
+
+    /* ── Sistema de movimiento y transiciones ── */
+    --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 200ms;
+    --duration-base: 350ms;
+    --duration-slow: 650ms;
+    --duration-reveal: 700ms;
+    --reveal-distance: 18px;
   }
 
   html {
-    background-color: var(--yaya-bg);
-    color: var(--yaya-wine);
+    background-color: rgb(var(--yaya-bg));
+    color: rgb(var(--yaya-wine));
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: var(--yaya-bg);
-    color: var(--yaya-wine);
+    background-color: rgb(var(--yaya-bg));
+    color: rgb(var(--yaya-wine));
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: rgba(224, 79, 130, 0.18);
-    color: #521528;
+    background-color: rgb(var(--yaya-accent) / 0.18);
+    color: rgb(var(--yaya-wine));
+  }
+}
+
+@layer components {
+  /* Resplandor ambiental del Hero construido 100% desde :root */
+  .yaya-hero-glow {
+    background: radial-gradient(
+      closest-side,
+      rgb(var(--yaya-accent-soft) / 0.45),
+      rgb(var(--yaya-bg) / 0)
+    );
+  }
+
+  /* Transición estándar interactiva del sistema */
+  .yaya-transition {
+    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-editorial);
+  }
+
+  /* Elevación sutil reutilizable para tarjetas y pills */
+  .yaya-hover-lift {
+    transition: transform var(--duration-base) var(--ease-editorial);
+  }
+
+  .yaya-hover-lift:hover {
+    transform: translateY(-4px);
+  }
+
+  /* Zoom suave de imágenes dentro de tarjetas (.group) */
+  .yaya-image-zoom {
+    transition: transform var(--duration-slow) var(--ease-editorial);
+  }
+
+  .group:hover .yaya-image-zoom {
+    transform: scale(1.05);
+  }
+
+  /* Sistema de aparición controlada (usado por <Reveal />) */
+  .yaya-reveal {
+    opacity: 0;
+    transform: translateY(var(--reveal-distance));
+    transition-property: opacity, transform;
+    transition-duration: var(--duration-reveal);
+    transition-timing-function: var(--ease-editorial);
+    will-change: opacity, transform;
+  }
+
+  .yaya-reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Animación suave para cambios de filtro en grilla */
+  .yaya-filter-enter {
+    animation: yaya-fade-up var(--duration-base) var(--ease-editorial) both;
   }
 }
 
@@ -36,12 +115,44 @@
   .yaya-wordmark-gradient {
     background: linear-gradient(
       180deg,
-      rgba(224, 79, 130, 0.32) 0%,
-      rgba(244, 182, 203, 0.22) 60%,
-      rgba(253, 249, 250, 0) 100%
+      rgb(var(--yaya-accent) / 0.32) 0%,
+      rgb(var(--yaya-accent-soft) / 0.22) 60%,
+      rgb(var(--yaya-bg) / 0) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+}
+
+@keyframes yaya-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Accesibilidad: respeta la preferencia del sistema para reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .yaya-reveal,
+  .yaya-reveal-visible,
+  .yaya-filter-enter {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .yaya-hover-lift:hover,
+  .group:hover .yaya-image-zoom {
+    transform: none !important;
   }
 }

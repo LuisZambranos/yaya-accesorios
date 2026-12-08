@@ -9,7 +9,6 @@ type HealthState =
 
 /**
  * Indicador discreto de conectividad con el backend FastAPI (/api/v1/health).
- * Útil durante el Bloque 1 para verificar en vivo el despliegue Vercel + Neon.
  */
 export function HealthStatusPill() {
   const [health, setHealth] = useState<HealthState>({ status: "loading" });
@@ -56,7 +55,7 @@ export function HealthStatusPill() {
       <span
         className={`h-2 w-2 rounded-full ${
           health.status === "ok"
-            ? "bg-emerald-500"
+            ? "bg-yaya-success"
             : health.status === "loading"
               ? "animate-pulse bg-yaya-gold"
               : "bg-yaya-accent"
@@ -64,9 +63,7 @@ export function HealthStatusPill() {
       />
       {health.status === "loading" && <span>Verificando API y base de datos…</span>}
       {health.status === "ok" && (
-        <span>
-          API conectada · PostgreSQL ({health.database})
-        </span>
+        <span>API conectada · PostgreSQL ({health.database})</span>
       )}
       {health.status === "error" && (
         <span>API en espera ({health.detail})</span>

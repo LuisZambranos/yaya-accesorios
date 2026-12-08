@@ -4,7 +4,7 @@ import { HealthStatusPill } from "@/components/HealthStatusPill";
 export function Footer() {
   return (
     <footer className="border-t border-yaya-wine/10 bg-yaya-bg">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 py-10 text-center md:flex-row md:px-8 md:text-left">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 py-10 text-center md:flex-row md:px-8 md:text-left">
         <div>
           <Link
             href="/"

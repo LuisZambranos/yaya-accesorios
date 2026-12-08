@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ProductCard } from "@/components/ProductCard";
+import { buttonStyles } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
 import {
   MaterialType,
   MockCategory,
   MockProduct,
 } from "@/data/mockProducts";
-import { ProductCard } from "@/components/ProductCard";
 
 interface CatalogSectionProps {
   categories: MockCategory[];
@@ -53,10 +55,10 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
   return (
     <section
       id="catalogo"
-      className="mx-auto max-w-6xl scroll-mt-20 px-5 py-10 md:px-8 md:py-16"
+      className="mx-auto max-w-7xl scroll-mt-20 px-5 py-10 md:px-8 md:py-16"
     >
       {/* Filtros horizontales estilo Lumiel con contador en superíndice */}
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <Reveal className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div
           role="tablist"
           aria-label="Filtrar por categoría"
@@ -73,7 +75,7 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
                 aria-selected={isActive}
                 type="button"
                 onClick={() => setSelectedCategory(tab.slug)}
-                className={`group inline-flex items-start font-serif text-3xl transition-colors duration-300 ease-editorial md:text-5xl ${
+                className={`yaya-transition group inline-flex items-start font-serif text-3xl md:text-5xl ${
                   isActive
                     ? "font-medium text-yaya-wine"
                     : "font-normal text-yaya-wine/30 hover:text-yaya-wine/65"
@@ -97,22 +99,24 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
                 key={material}
                 type="button"
                 onClick={() => setSelectedMaterial(material)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-300 ease-editorial ${
-                  isActive
-                    ? "bg-yaya-wine text-yaya-white"
-                    : "bg-yaya-surface text-yaya-muted hover:text-yaya-wine"
-                }`}
+                className={buttonStyles({
+                  variant: isActive ? "primary" : "surface",
+                  size: "sm",
+                })}
               >
                 {material}
               </button>
             );
           })}
         </div>
-      </div>
+      </Reveal>
 
-      {/* Grilla de productos */}
+      {/* Grilla de productos con animación suave al cambiar filtros */}
       {filteredProducts.length === 0 ? (
-        <div className="mt-10 rounded-3xl bg-yaya-surface px-6 py-16 text-center">
+        <div
+          key={`empty-${selectedCategory}-${selectedMaterial}`}
+          className="yaya-filter-enter mt-10 rounded-3xl bg-yaya-surface px-6 py-16 text-center"
+        >
           <p className="font-serif text-2xl text-yaya-wine">
             No encontramos piezas con ese filtro
           </p>
@@ -126,13 +130,16 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
               setSelectedCategory("todo");
               setSelectedMaterial("Todos");
             }}
-            className="mt-6 rounded-full bg-yaya-wine px-5 py-2.5 text-xs font-medium text-yaya-white hover:bg-yaya-wine-hover"
+            className={buttonStyles({ variant: "primary", size: "md", className: "mt-6" })}
           >
             Ver todo el catálogo
           </button>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 md:mt-10 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
+        <div
+          key={`${selectedCategory}-${selectedMaterial}`}
+          className="yaya-filter-enter mt-8 grid grid-cols-2 gap-4 md:mt-10 md:grid-cols-3 md:gap-6 lg:grid-cols-4"
+        >
           {filteredProducts.map((product, index) => (
             <ProductCard
               key={product.id}

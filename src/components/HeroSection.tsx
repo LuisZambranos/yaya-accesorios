@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { buttonStyles } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
 import { buildWhatsAppUrl, MockProduct } from "@/data/mockProducts";
 import { formatCLP } from "@/lib/format";
 
@@ -10,15 +13,14 @@ interface HeroSectionProps {
 }
 
 /**
- * Clases de cada tesela del mosaico (grilla 3x3). La primera ocupa 2x2 (producto destacado).
- * Estilo inspirado en las referencias Glisty/Pearl: piezas redondeadas separadas por un gap fino.
+ * Teselas del mosaico (grilla 3x3). Radios leídos desde los tokens de tailwind/root.
  */
 const TILE_CLASSES = [
-  "col-span-2 row-span-2 rounded-[2rem]",
+  "col-span-2 row-span-2 rounded-4xl",
   "rounded-3xl",
   "rounded-3xl",
   "rounded-3xl",
-  "rounded-[2rem]",
+  "rounded-4xl",
   "rounded-3xl",
 ];
 
@@ -31,19 +33,22 @@ export function HeroSection({ products }: HeroSectionProps) {
   return (
     <section
       aria-label="Presentación"
-      className="relative mx-auto flex w-full max-w-7xl items-center px-5 md:h-[calc(100svh-5rem)] md:max-h-[860px] md:min-h-[540px] md:px-8"
+      className="relative mx-auto flex w-full max-w-7xl items-center px-5 md:h-[calc(100svh-var(--navbar-height-desktop))] md:max-h-[var(--hero-max-height)] md:min-h-[var(--hero-min-height)] md:px-8"
     >
-      {/* Decoración de fondo: resplandor rosa + trazo dorado (guiño al swirl de Glisty) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -right-24 top-1/2 h-[120%] w-[62%] -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(244,182,203,0.45),rgba(253,249,250,0))]" />
+      {/* Decoración de fondo controlada 100% desde :root */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="yaya-hero-glow absolute -right-24 top-1/2 h-[120%] w-[62%] -translate-y-1/2 rounded-full" />
         <svg
-          className="absolute -left-10 bottom-0 hidden h-3/4 w-[70%] md:block"
+          className="absolute -left-10 bottom-0 hidden h-3/4 w-[70%] text-yaya-gold md:block"
           viewBox="0 0 600 400"
           fill="none"
         >
           <path
             d="M-20 330 C 120 380, 220 240, 330 270 S 520 360, 640 200"
-            stroke="#C5A059"
+            stroke="currentColor"
             strokeOpacity="0.35"
             strokeWidth="1.2"
             strokeLinecap="round"
@@ -53,11 +58,11 @@ export function HeroSection({ products }: HeroSectionProps) {
 
       <div className="grid w-full gap-8 py-6 md:h-full md:max-h-[740px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:grid-rows-[minmax(0,1fr)_auto] md:gap-x-10 md:gap-y-6 md:py-8 lg:gap-x-16">
         {/* ── Copy + CTA ─────────────────────────────────────────── */}
-        <div className="flex flex-col justify-center md:min-h-0">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-yaya-surface px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-yaya-wine">
+        <Reveal immediate className="flex flex-col justify-center md:min-h-0">
+          <Badge variant="surface" className="w-fit py-1.5">
             <Sparkles className="h-3.5 w-3.5 text-yaya-gold" />
             <span>Baño de Oro &amp; Plata 925</span>
-          </div>
+          </Badge>
 
           <h1 className="mt-5 font-serif text-[clamp(2.5rem,min(5.4vw,9vh),5rem)] font-medium leading-[1.02] tracking-tight text-yaya-wine">
             Joyas que
@@ -73,7 +78,7 @@ export function HeroSection({ products }: HeroSectionProps) {
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <a
               href="#catalogo"
-              className="inline-flex items-center gap-2 rounded-full bg-yaya-wine px-7 py-3.5 text-sm font-medium text-yaya-white transition-colors duration-300 ease-editorial hover:bg-yaya-wine-hover"
+              className={buttonStyles({ variant: "primary", size: "lg" })}
             >
               <span>Explorar catálogo</span>
               <ArrowRight className="h-4 w-4" />
@@ -82,16 +87,20 @@ export function HeroSection({ products }: HeroSectionProps) {
               href={buildWhatsAppUrl(featured)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-yaya-white/80 px-5 py-3.5 text-sm font-medium text-yaya-wine transition-colors duration-300 ease-editorial hover:bg-yaya-white"
+              className={buttonStyles({ variant: "secondary", size: "lg" })}
             >
               <MessageCircle className="h-4 w-4 text-yaya-accent" />
               <span>Pedir por WhatsApp</span>
             </a>
           </div>
-        </div>
+        </Reveal>
 
         {/* ── Mosaico de productos (ocupa ambas filas en desktop) ──── */}
-        <div className="aspect-[5/6] md:row-span-2 md:aspect-auto md:min-h-0">
+        <Reveal
+          immediate
+          delay={120}
+          className="aspect-[5/6] md:row-span-2 md:aspect-auto md:min-h-0"
+        >
           <div className="grid h-full grid-cols-3 grid-rows-3 gap-2.5 md:gap-3">
             {tiles.map((product, index) => (
               <Link
@@ -105,8 +114,12 @@ export function HeroSection({ products }: HeroSectionProps) {
                   alt={`${product.name} — ${product.material}`}
                   fill
                   priority={index < 2}
-                  sizes={index === 0 ? "(max-width: 768px) 70vw, 32vw" : "(max-width: 768px) 30vw, 16vw"}
-                  className="object-cover transition-transform duration-700 ease-editorial group-hover:scale-105"
+                  sizes={
+                    index === 0
+                      ? "(max-width: 768px) 70vw, 32vw"
+                      : "(max-width: 768px) 30vw, 16vw"
+                  }
+                  className="yaya-image-zoom object-cover"
                 />
 
                 {index === 0 ? (
@@ -115,29 +128,35 @@ export function HeroSection({ products }: HeroSectionProps) {
                       <p className="text-[10px] font-medium uppercase tracking-wider text-yaya-accent">
                         {product.isNew ? "Recién llegado" : "Destacado"}
                       </p>
-                      <p className="truncate text-sm font-medium text-yaya-wine">{product.name}</p>
+                      <p className="truncate text-sm font-medium text-yaya-wine">
+                        {product.name}
+                      </p>
                     </div>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yaya-wine text-yaya-white">
+                    <span className="yaya-transition flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yaya-wine text-yaya-white group-hover:bg-yaya-wine-hover">
                       <ArrowUpRight className="h-4 w-4" />
                     </span>
                   </div>
                 ) : (
-                  <span className="absolute bottom-2 left-2 rounded-full bg-yaya-white/90 px-2.5 py-1 text-[11px] font-semibold text-yaya-wine opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100 max-md:opacity-100">
+                  <span className="yaya-transition absolute bottom-2 left-2 rounded-full bg-yaya-white/90 px-2.5 py-1 text-[11px] font-semibold text-yaya-wine opacity-0 backdrop-blur-sm group-hover:opacity-100 max-md:opacity-100">
                     {formatCLP(product.priceClp)}
                   </span>
                 )}
               </Link>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         {/* ── Mini tarjetas de producto (estilo Pearl) ─────────────── */}
-        <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 [@media(max-height:620px)]:md:hidden">
+        <Reveal
+          immediate
+          delay={220}
+          className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 [@media(max-height:620px)]:md:hidden"
+        >
           {miniCards.map((product) => (
             <Link
               key={product.id}
               href={`/producto/${product.slug}`}
-              className="group flex min-w-[220px] snap-start items-center gap-3 rounded-3xl bg-yaya-white/80 p-2.5 pr-3 backdrop-blur-sm transition-transform duration-300 ease-editorial hover:-translate-y-0.5 md:min-w-0"
+              className="yaya-hover-lift group flex min-w-[220px] snap-start items-center gap-3 rounded-3xl bg-yaya-white/80 p-2.5 pr-3 backdrop-blur-sm md:min-w-0"
             >
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-yaya-surface lg:h-16 lg:w-16">
                 <Image
@@ -145,19 +164,23 @@ export function HeroSection({ products }: HeroSectionProps) {
                   alt={product.name}
                   fill
                   sizes="64px"
-                  className="object-cover"
+                  className="yaya-image-zoom object-cover"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-yaya-wine">{product.name}</p>
-                <p className="mt-0.5 text-[11px] text-yaya-muted">{product.material}</p>
+                <p className="truncate text-xs font-medium text-yaya-wine">
+                  {product.name}
+                </p>
+                <p className="mt-0.5 text-[11px] text-yaya-muted">
+                  {product.material}
+                </p>
                 <p className="mt-1 text-sm font-semibold text-yaya-wine">
                   {formatCLP(product.priceClp)}
                 </p>
               </div>
             </Link>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
