@@ -23,6 +23,7 @@ const config: Config = {
           "accent-soft": withOpacity("--yaya-accent-soft"),
           gold: withOpacity("--yaya-gold"),
           success: withOpacity("--yaya-success"),
+          whatsapp: withOpacity("--yaya-whatsapp"),
         },
       },
       fontFamily: {

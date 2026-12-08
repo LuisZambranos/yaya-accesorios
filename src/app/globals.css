@@ -15,6 +15,26 @@
     --yaya-accent-soft: 244 182 203; /* #F4B6CB — Rosa suave decorativo */
     --yaya-gold: 197 160 89;         /* #C5A059 — Dorado cepillado */
     --yaya-success: 16 185 129;      /* #10B981 — Estado conectado / disponible */
+    --yaya-whatsapp: 37 211 102;     /* #25D366 — Verde oficial de WhatsApp */
+
+    /* ── Navbar vidrio vino ── */
+    --glass-blur: 18px;
+    --glass-saturate: 160%;
+    --nav-glass-opacity: 0.82;
+    --nav-border-opacity: 0.14;
+    --nav-shadow: 0 10px 30px -12px rgb(var(--yaya-wine) / 0.45);
+
+    /* ── Tarjetas de cristal (claro) ── */
+    --card-glass-opacity-start: 0.62;  /* esquina superior (reflejo) */
+    --card-glass-opacity-end: 0.18;    /* esquina inferior (más transparente) */
+    --card-glass-blur: 22px;
+    --card-glow-blur: 16px;            /* difuminado del resplandor propio de cada tarjeta */
+    --card-glow-offset: -4px;          /* cuánto asoma el resplandor fuera de la tarjeta */
+    --card-glow-opacity: 0.35;
+    --card-glow-opacity-hover: 0.55;
+    --card-border-opacity: 0.8;
+    --card-shadow: 0 18px 40px -22px rgb(var(--yaya-wine) / 0.28);
+    --card-shadow-hover: 0 26px 50px -22px rgb(var(--yaya-wine) / 0.38);
 
     /* ── Dimensiones de layout reutilizables ── */
     --navbar-height-mobile: 4.5rem;
@@ -63,6 +83,59 @@
       rgb(var(--yaya-accent-soft) / 0.45),
       rgb(var(--yaya-bg) / 0)
     );
+  }
+
+  /* Navbar: píldora flotante color vino con efecto vidrio (translúcido + blur) */
+  .yaya-nav-glass {
+    background-color: rgb(var(--yaya-wine) / var(--nav-glass-opacity));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid rgb(var(--yaya-white) / var(--nav-border-opacity));
+    box-shadow: var(--nav-shadow), inset 0 1px 0 rgb(var(--yaya-white) / 0.12);
+  }
+
+  /* Tarjeta de cristal: cada tarjeta lleva su propio resplandor detrás (::before),
+     así el desenfoque del cristal siempre tiene color que difuminar, sin fondos de sección. */
+  .yaya-glass-card {
+    position: relative;
+    isolation: isolate;
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--yaya-white) / var(--card-glass-opacity-start)),
+      rgb(var(--yaya-white) / var(--card-glass-opacity-end))
+    );
+    -webkit-backdrop-filter: blur(var(--card-glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--card-glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid rgb(var(--yaya-white) / var(--card-border-opacity));
+    box-shadow: var(--card-shadow), inset 0 1px 0 rgb(var(--yaya-white) / 0.9);
+    transition-property: transform, box-shadow;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-editorial);
+  }
+
+  .yaya-glass-card::before {
+    content: "";
+    position: absolute;
+    inset: var(--card-glow-offset);
+    z-index: -1;
+    border-radius: inherit;
+    background-image:
+      radial-gradient(55% 45% at 12% 8%, rgb(var(--yaya-accent-soft) / 1), transparent 72%),
+      radial-gradient(50% 40% at 92% 96%, rgb(var(--yaya-gold) / 0.55), transparent 72%),
+      radial-gradient(40% 35% at 85% 12%, rgb(var(--yaya-accent) / 0.35), transparent 72%);
+    filter: blur(var(--card-glow-blur));
+    opacity: var(--card-glow-opacity);
+    transition: opacity var(--duration-base) var(--ease-editorial);
+    pointer-events: none;
+  }
+
+  .yaya-glass-card:hover::before {
+    opacity: var(--card-glow-opacity-hover);
+  }
+
+  .yaya-glass-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--card-shadow-hover), inset 0 1px 0 rgb(var(--yaya-white) / 0.9);
   }
 
   /* Transición estándar interactiva del sistema */
@@ -152,6 +225,7 @@
   }
 
   .yaya-hover-lift:hover,
+  .yaya-glass-card:hover,
   .group:hover .yaya-image-zoom {
     transform: none !important;
   }

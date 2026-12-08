@@ -1,15 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Sparkles } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { ProductActions } from "@/components/ProductActions";
 import { ProductCard } from "@/components/ProductCard";
 import { Badge } from "@/components/ui/Badge";
-import { buttonStyles } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
-import { buildWhatsAppUrl, MOCK_PRODUCTS } from "@/data/mockProducts";
-import { formatCLP } from "@/lib/format";
+import { PriceTag } from "@/components/ui/PriceTag";
+import { MOCK_PRODUCTS } from "@/data/mockProducts";
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -29,7 +29,6 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  const whatsappUrl = buildWhatsAppUrl(product);
   const relatedProducts = MOCK_PRODUCTS.filter(
     (item) => item.id !== product.id
   ).slice(0, 4);
@@ -87,9 +86,7 @@ export default async function ProductDetailPage({
               {product.name}
             </h1>
 
-            <p className="mt-4 text-3xl font-semibold tracking-tight text-yaya-wine">
-              {formatCLP(product.priceClp)}
-            </p>
+            <PriceTag value={product.priceClp} size="lg" className="mt-4 w-fit" />
 
             <p className="mt-5 text-sm leading-relaxed text-yaya-muted md:text-base">
               {product.description}
@@ -110,29 +107,13 @@ export default async function ProductDetailPage({
               ))}
             </ul>
 
-            {/* Botón principal de puente a WhatsApp */}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "lg",
-                  className: "flex-1 py-4",
-                })}
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>
-                  {product.isAvailable
-                    ? "Pedir por WhatsApp"
-                    : "Consultar reposición por WhatsApp"}
-                </span>
-              </a>
+            {/* Cantidad (− / +) y puente a WhatsApp */}
+            <div className="mt-7">
+              <ProductActions product={product} variant="full" />
             </div>
 
             <p className="mt-3 text-xs text-yaya-muted">
-              Al hacer clic se abrirá WhatsApp con el nombre y precio de esta
+              Al hacer clic se abrirá WhatsApp con el nombre, cantidad y precio de esta
               joya ya escritos para atenderte al instante.
             </p>
           </Reveal>

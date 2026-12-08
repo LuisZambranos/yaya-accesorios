@@ -167,8 +167,14 @@ export const MOCK_PRODUCTS: MockProduct[] = [
   },
 ];
 
-export function buildWhatsAppUrl(product: Pick<MockProduct, "name" | "priceClp" | "material">): string {
-  const formattedPrice = `$${Math.round(product.priceClp).toLocaleString("es-CL")}`;
-  const text = `Hola! Me interesa "${product.name}" (${product.material}, ${formattedPrice}) que vi en Accesorios Yaya. ¿Está disponible?`;
+export function buildWhatsAppUrl(
+  product: Pick<MockProduct, "name" | "priceClp" | "material">,
+  quantity = 1
+): string {
+  const format = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+  const text =
+    quantity > 1
+      ? `Hola! Quiero ${quantity} unidades de "${product.name}" (${product.material}, ${format(product.priceClp)} c/u, total ${format(product.priceClp * quantity)}) que vi en Accesorios Yaya. ¿Están disponibles?`
+      : `Hola! Me interesa "${product.name}" (${product.material}, ${format(product.priceClp)}) que vi en Accesorios Yaya. ¿Está disponible?`;
   return `https://wa.me/${MOCK_WHATSAPP_PHONE}?text=${encodeURIComponent(text)}`;
 }

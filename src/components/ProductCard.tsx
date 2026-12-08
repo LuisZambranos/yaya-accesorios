@@ -1,10 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle, Plus } from "lucide-react";
+import { ProductActions } from "@/components/ProductActions";
 import { Badge } from "@/components/ui/Badge";
-import { buttonStyles } from "@/components/ui/Button";
-import { buildWhatsAppUrl, MockProduct } from "@/data/mockProducts";
-import { formatCLP } from "@/lib/format";
+import { PriceTag } from "@/components/ui/PriceTag";
+import { MockProduct } from "@/data/mockProducts";
 
 interface ProductCardProps {
   product: MockProduct;
@@ -12,10 +11,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, priority = false }: ProductCardProps) {
-  const whatsappUrl = buildWhatsAppUrl(product);
-
   return (
-    <article className="yaya-hover-lift group flex flex-col rounded-3xl bg-yaya-surface p-4 md:p-5">
+    <article className="yaya-glass-card group flex flex-col rounded-3xl p-4 md:p-5">
       {/* Cabecera de la tarjeta: Badge discreto arriba a la izquierda */}
       <div className="flex min-h-6 items-center justify-between">
         {!product.isAvailable ? (
@@ -60,33 +57,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           </h3>
         </Link>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <p className="text-base font-semibold tracking-tight text-yaya-wine">
-            {formatCLP(product.priceClp)}
-          </p>
-
-          <div className="flex items-center gap-1.5">
-            {product.isAvailable && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Pedir ${product.name} por WhatsApp`}
-                title="Pedir por WhatsApp"
-                className={buttonStyles({ variant: "icon", size: "icon" })}
-              >
-                <MessageCircle className="h-4 w-4" />
-              </a>
-            )}
-            <Link
-              href={`/producto/${product.slug}`}
-              aria-label={`Ver detalle de ${product.name}`}
-              title="Ver detalle"
-              className={buttonStyles({ variant: "icon", size: "icon" })}
-            >
-              <Plus className="h-4 w-4" />
-            </Link>
-          </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <PriceTag value={product.priceClp} size="md" />
+          <ProductActions product={product} variant="compact" />
         </div>
       </div>
     </article>

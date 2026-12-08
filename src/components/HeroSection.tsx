@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
+import { WhatsAppIcon } from "@/components/ui/Icons";
 import { Reveal } from "@/components/ui/Reveal";
+import { PriceTag } from "@/components/ui/PriceTag";
 import { buildWhatsAppUrl, MockProduct } from "@/data/mockProducts";
 import { formatCLP } from "@/lib/format";
 
@@ -33,7 +35,7 @@ export function HeroSection({ products }: HeroSectionProps) {
   return (
     <section
       aria-label="Presentación"
-      className="relative mx-auto flex w-full max-w-7xl items-center px-5 md:h-[calc(100svh-var(--navbar-height-desktop))] md:max-h-[var(--hero-max-height)] md:min-h-[var(--hero-min-height)] md:px-8"
+      className="relative isolate mx-auto flex w-full max-w-7xl items-center px-5 md:h-[calc(100svh-var(--navbar-height-desktop))] md:max-h-[var(--hero-max-height)] md:min-h-[var(--hero-min-height)] md:px-8"
     >
       {/* Decoración de fondo controlada 100% desde :root */}
       <div
@@ -89,7 +91,7 @@ export function HeroSection({ products }: HeroSectionProps) {
               rel="noopener noreferrer"
               className={buttonStyles({ variant: "secondary", size: "lg" })}
             >
-              <MessageCircle className="h-4 w-4 text-yaya-accent" />
+              <WhatsAppIcon className="h-4 w-4 text-yaya-whatsapp" />
               <span>Pedir por WhatsApp</span>
             </a>
           </div>
@@ -137,9 +139,12 @@ export function HeroSection({ products }: HeroSectionProps) {
                     </span>
                   </div>
                 ) : (
-                  <span className="yaya-transition absolute bottom-2 left-2 rounded-full bg-yaya-white/90 px-2.5 py-1 text-[11px] font-semibold text-yaya-wine opacity-0 backdrop-blur-sm group-hover:opacity-100 max-md:opacity-100">
-                    {formatCLP(product.priceClp)}
-                  </span>
+                  <PriceTag
+                    value={product.priceClp}
+                    size="sm"
+                    variant="soft"
+                    className="yaya-transition absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 max-md:opacity-100"
+                  />
                 )}
               </Link>
             ))}
@@ -156,7 +161,7 @@ export function HeroSection({ products }: HeroSectionProps) {
             <Link
               key={product.id}
               href={`/producto/${product.slug}`}
-              className="yaya-hover-lift group flex min-w-[220px] snap-start items-center gap-3 rounded-3xl bg-yaya-white/80 p-2.5 pr-3 backdrop-blur-sm md:min-w-0"
+              className="yaya-glass-card group flex min-w-[220px] snap-start items-center gap-3 rounded-3xl p-2.5 pr-3 md:min-w-0"
             >
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-yaya-surface lg:h-16 lg:w-16">
                 <Image
@@ -174,9 +179,7 @@ export function HeroSection({ products }: HeroSectionProps) {
                 <p className="mt-0.5 text-[11px] text-yaya-muted">
                   {product.material}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-yaya-wine">
-                  {formatCLP(product.priceClp)}
-                </p>
+                <PriceTag value={product.priceClp} size="sm" className="mt-1.5" />
               </div>
             </Link>
           ))}
