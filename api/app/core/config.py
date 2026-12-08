@@ -12,6 +12,22 @@ class Settings(BaseSettings):
     environment: str = "development"  # development | production | test
     database_url: str = "postgresql+psycopg://yaya:yaya_dev@localhost:5432/yaya_db"
 
+    # Seguridad JWT (cookie HttpOnly)
+    jwt_secret_key: str = "dev-secret-cambia-esto-en-produccion-min-32-chars"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24 * 7  # 7 días
+    auth_cookie_name: str = "yaya_admin_token"
+
+    # Cloudinary (subida directa firmada + borrado sincronizado)
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+    cloudinary_folder: str = "yaya-accesorios"
+
+    # Revalidación ISR on-demand en Next.js
+    frontend_url: str = "http://127.0.0.1:3000"
+    revalidate_secret: str = "dev-revalidate-secret"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
