@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --yaya-bg: #fdf9fa;
+    --yaya-surface: #f7eff1;
+    --yaya-wine: #521528;
+    --yaya-muted: #7a5c65;
+    --yaya-accent: #e04f82;
+    --yaya-gold: #c5a059;
+  }
+
+  html {
+    background-color: var(--yaya-bg);
+    color: var(--yaya-wine);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--yaya-bg);
+    color: var(--yaya-wine);
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(224, 79, 130, 0.18);
+    color: #521528;
+  }
+}
+
+@layer utilities {
+  .yaya-wordmark-gradient {
+    background: linear-gradient(
+      180deg,
+      rgba(224, 79, 130, 0.32) 0%,
+      rgba(244, 182, 203, 0.22) 60%,
+      rgba(253, 249, 250, 0) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
