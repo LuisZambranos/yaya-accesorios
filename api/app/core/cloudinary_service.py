@@ -22,21 +22,22 @@ def _sign_params(params: dict[str, str | int], api_secret: str) -> str:
 def build_upload_signature(folder_suffix: str | None = None) -> dict:
     """Devuelve firma y metadatos para subir directo desde el navegador a Cloudinary."""
     settings = get_settings()
-    if (
-        not settings.cloudinary_cloud_name
-        or not settings.cloudinary_api_key
-        or not settings.cloudinary_api_secret
-    ):
+    cloud_name = settings.cloudinary_cloud_name.strip()
+    api_key = settings.cloudinary_api_key.strip()
+    api_secret = settings.cloudinary_api_secret.strip()
+
+    if not cloud_name or not api_key or not api_secret:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Cloudinary no está configurado en el servidor",
+            detail="Cloudinary no está configurado en el servidor (faltan variables de entorno)",
         )
 
     timestamp = int(time.time())
+    base_folder = settings.cloudinary_folder.strip() or "yaya-accesorios"
     folder = (
-        f"{settings.cloudinary_folder}/{folder_suffix.strip('/')}"
+        f"{base_folder}/{folder_suffix.strip('/')}"
         if folder_suffix
-        else settings.cloudinary_folder
+        else base_folder
     )
     allowed_formats = "webp,jpg,jpeg,png"
 
@@ -45,11 +46,11 @@ def build_upload_signature(folder_suffix: str | None = None) -> dict:
         "folder": folder,
         "timestamp": timestamp,
     }
-    signature = _sign_params(params_to_sign, settings.cloudinary_api_secret)
+    signature = _sign_params(params_to_sign, api_secret)
 
     return {
-        "cloud_name": settings.cloudinary_cloud_name,
-        "api_key": settings.cloudinary_api_key,
+        "cloud_name": cloud_name,
+        "api_key": api_key,
         "timestamp": timestamp,
         "signature": signature,
         "folder": folder,

@@ -56,3 +56,9 @@ export interface CloudinarySignature {
   folder: string;
   allowed_formats: string;
 }
+
+export interface ApiStoreSettings {
+  store_name: string;
+  whatsapp_phone: string;
+  contact_email: string | null;
+}

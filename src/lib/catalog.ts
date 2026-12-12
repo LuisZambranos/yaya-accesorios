@@ -1,0 +1,163 @@
+import { ApiCategory, ApiProduct, ApiProductListResponse, ApiStoreSettings } from "@/lib/apiTypes";
+import { formatCLP } from "@/lib/format";
+
+export interface CatalogCategory {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface CatalogProduct {
+  id: number;
+  categorySlug: string;
+  categoryName: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  priceClp: number;
+  material: string;
+  stock: number;
+  isAvailable: boolean;
+  isFeatured: boolean;
+  isNew: boolean;
+  image: string;
+  images: string[];
+}
+
+export interface StoreConfig {
+  storeName: string;
+  whatsappPhone: string;
+  contactEmail: string | null;
+}
+
+const DEFAULT_STORE_CONFIG: StoreConfig = {
+  storeName: "Accesorios Yaya",
+  whatsappPhone: "56912345678",
+  contactEmail: null,
+};
+
+function getApiBaseUrl(): string {
+  if (process.env.API_BASE_URL) {
+    return process.env.API_BASE_URL.replace(/\/$/, "");
+  }
+  if (process.env.NODE_ENV === "development") {
+    return "http://127.0.0.1:8000";
+  }
+  if (process.env.FRONTEND_URL) {
+    return process.env.FRONTEND_URL.replace(/\/$/, "");
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return "http://127.0.0.1:8000";
+}
+
+function mapApiProduct(item: ApiProduct): CatalogProduct {
+  const imageUrls = item.images.map((img) => img.url);
+  const createdMs = Date.parse(item.created_at);
+  const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+  const isNew = Number.isFinite(createdMs) && Date.now() - createdMs < fourteenDaysMs;
+
+  return {
+    id: item.id,
+    categorySlug: item.category?.slug ?? "otros",
+    categoryName: item.category?.name ?? "Joyas",
+    name: item.name,
+    slug: item.slug,
+    description: item.description,
+    priceClp: item.price_clp,
+    material: item.material,
+    stock: item.stock,
+    isAvailable: item.is_available,
+    isFeatured: item.is_featured,
+    isNew,
+    image: imageUrls[0] ?? "/mock/aros-chunky-oro.jpg",
+    images: imageUrls.length > 0 ? imageUrls : ["/mock/aros-chunky-oro.jpg"],
+  };
+}
+
+async function safeFetchJson<T>(url: string): Promise<T | null> {
+  try {
+    const res = await fetch(url, { next: { revalidate: 60 } });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchStoreConfig(): Promise<StoreConfig> {
+  const base = getApiBaseUrl();
+  const data = await safeFetchJson<ApiStoreSettings>(`${base}/api/v1/settings`);
+  if (!data) return DEFAULT_STORE_CONFIG;
+  return {
+    storeName: data.store_name,
+    whatsappPhone: data.whatsapp_phone,
+    contactEmail: data.contact_email,
+  };
+}
+
+export async function fetchStoreData(): Promise<{
+  settings: StoreConfig;
+  categories: CatalogCategory[];
+  products: CatalogProduct[];
+}> {
+  const base = getApiBaseUrl();
+  const [settings, apiCategories, apiProducts] = await Promise.all([
+    fetchStoreConfig(),
+    safeFetchJson<ApiCategory[]>(`${base}/api/v1/categories`),
+    safeFetchJson<ApiProductListResponse>(`${base}/api/v1/products?page_size=100`),
+  ]);
+
+  return {
+    settings,
+    categories: (apiCategories ?? []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+    })),
+    products: (apiProducts?.items ?? []).map(mapApiProduct),
+  };
+}
+
+export async function fetchProductDetail(slug: string): Promise<{
+  settings: StoreConfig;
+  product: CatalogProduct | null;
+  related: CatalogProduct[];
+}> {
+  const base = getApiBaseUrl();
+  const [settings, apiProduct, apiList] = await Promise.all([
+    fetchStoreConfig(),
+    safeFetchJson<ApiProduct>(`${base}/api/v1/products/${encodeURIComponent(slug)}`),
+    safeFetchJson<ApiProductListResponse>(`${base}/api/v1/products?page_size=8`),
+  ]);
+
+  const product = apiProduct ? mapApiProduct(apiProduct) : null;
+  const related = (apiList?.items ?? [])
+    .filter((item) => item.slug !== slug)
+    .slice(0, 4)
+    .map(mapApiProduct);
+
+  return { settings, product, related };
+}
+
+export function buildGeneralWhatsAppUrl(phone: string, storeName = "Accesorios Yaya"): string {
+  const cleanPhone = phone.replace(/\D+/g, "") || DEFAULT_STORE_CONFIG.whatsappPhone;
+  const text = `Hola! Quiero consultar por las joyas de ${storeName}.`;
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+}
+
+export function buildProductWhatsAppUrl(
+  phone: string,
+  product: Pick<CatalogProduct, "name" | "priceClp" | "material">,
+  quantity = 1
+): string {
+  const cleanPhone = phone.replace(/\D+/g, "") || DEFAULT_STORE_CONFIG.whatsappPhone;
+  const unit = formatCLP(product.priceClp);
+  const text =
+    quantity > 1
+      ? `Hola! Quiero ${quantity} unidades de "${product.name}" (${product.material}, ${unit} c/u, total ${formatCLP(product.priceClp * quantity)}) que vi en Accesorios Yaya. ¿Están disponibles?`
+      : `Hola! Me interesa "${product.name}" (${product.material}, ${unit}) que vi en Accesorios Yaya. ¿Está disponible?`;
+
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+}

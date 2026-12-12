@@ -8,7 +8,8 @@ export interface UploadedImageAsset {
 
 /**
  * Optimiza la foto a WebP en el cliente, solicita firma segura al backend
- * y sube directamente a Cloudinary reportando el progreso (0-100).
+ * y sube directamente a Cloudinary reportando el progreso (0-100)
+ * y entregando errores detallados si falla la firma o la subida.
  */
 export async function uploadProductImage(
   file: File,
@@ -26,9 +27,16 @@ export async function uploadProductImage(
   });
 
   if (!sigRes.ok) {
+    if (sigRes.status === 401 || sigRes.status === 403) {
+      throw new Error(
+        "Sesión expirada o sin permisos (HTTP 401). Vuelve a iniciar sesión."
+      );
+    }
     const err = await sigRes.json().catch(() => ({}));
     throw new Error(
-      err.detail ?? "No se pudo obtener autorización para subir la foto."
+      `Error al firmar subida (HTTP ${sigRes.status}): ${
+        err.detail ?? "No se pudo obtener autorización del servidor."
+      }`
     );
   }
 
@@ -69,15 +77,32 @@ export async function uploadProductImage(
             public_id: data.public_id,
           });
         } catch {
-          reject(new Error("Respuesta inválida de Cloudinary."));
+          reject(new Error("Respuesta inválida recibida desde Cloudinary."));
         }
       } else {
-        reject(new Error(`Error subiendo imagen (HTTP ${xhr.status}).`));
+        let reason = "Revisa las credenciales de Cloudinary en Vercel.";
+        try {
+          const parsed = JSON.parse(xhr.responseText) as {
+            error?: { message?: string };
+          };
+          if (parsed.error?.message) {
+            reason = parsed.error.message;
+          }
+        } catch {
+          // Mantiene mensaje por defecto si no es JSON
+        }
+        reject(
+          new Error(`Error de Cloudinary (HTTP ${xhr.status}): ${reason}`)
+        );
       }
     };
 
     xhr.onerror = () => {
-      reject(new Error("Error de red al subir la imagen a Cloudinary."));
+      reject(
+        new Error(
+          "Error de red al conectar con Cloudinary. Revisa tu conexión."
+        )
+      );
     };
 
     xhr.send(formData);

@@ -3,7 +3,17 @@
 from fastapi import FastAPI
 
 from app.core.config import get_settings
-from app.routers import auth, categories, health, media, products
+from app.routers import (
+    ai,
+    auth,
+    categories,
+    health,
+    media,
+    products,
+)
+from app.routers import (
+    settings as store_settings,
+)
 
 settings = get_settings()
 
@@ -19,3 +29,5 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(categories.router, prefix="/api")
 app.include_router(products.router, prefix="/api")
 app.include_router(media.router, prefix="/api")
+app.include_router(store_settings.router, prefix="/api")
+app.include_router(ai.router, prefix="/api")

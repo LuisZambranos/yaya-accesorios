@@ -1,10 +1,12 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState } from "react";
-import { Camera, Loader2, Trash2, X } from "lucide-react";
+import { Camera, Loader2, Sparkles, Trash2, X } from "lucide-react";
 import { buttonStyles } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
 import { ApiCategory, ApiProduct } from "@/lib/apiTypes";
 import { UploadedImageAsset, uploadProductImage } from "@/lib/uploadMedia";
+import { formatClpInput, parseClpInput } from "@/lib/format";
 
 interface ProductFormModalProps {
   categories: ApiCategory[];
@@ -25,7 +27,7 @@ export function ProductFormModal({
 
   const [name, setName] = useState(initialProduct?.name ?? "");
   const [priceClp, setPriceClp] = useState(
-    initialProduct ? String(initialProduct.price_clp) : ""
+    initialProduct ? formatClpInput(String(initialProduct.price_clp)) : ""
   );
   const [categoryId, setCategoryId] = useState<number>(
     initialProduct?.category_id ?? categories[0]?.id ?? 0
@@ -53,8 +55,48 @@ export function ProductFormModal({
   );
 
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+
+  async function handleGenerateDescription() {
+    if (name.trim().length < 2) {
+      setError("Escribe primero el nombre de la joya para generar la descripción.");
+      return;
+    }
+
+    setError(null);
+    setGeneratingAi(true);
+    try {
+      const cat = categories.find((c) => c.id === categoryId);
+      const res = await fetch("/api/v1/ai/describe-product", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          material: material.trim() || "Baño de Oro 18k",
+          category_name: cat?.name ?? null,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.detail ?? `Error IA (HTTP ${res.status})`;
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      setDescription(data.description);
+      toast.success("Descripción generada con Gemini IA");
+    } catch {
+      setError("Error de red al generar descripción con IA.");
+    } finally {
+      setGeneratingAi(false);
+    }
+  }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -85,7 +127,7 @@ export function ProductFormModal({
     event.preventDefault();
     setError(null);
 
-    const parsedPrice = Math.round(Number(priceClp));
+    const parsedPrice = parseClpInput(priceClp);
     const parsedStock = Math.max(0, Math.round(Number(stock || "1")));
 
     if (!categoryId) {
@@ -250,15 +292,13 @@ export function ProductFormModal({
               </label>
               <input
                 id="prod-price"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={1}
-                step={1}
                 required
                 value={priceClp}
-                onChange={(e) => setPriceClp(e.target.value)}
-                placeholder="12990"
-                className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm outline-none focus:border-yaya-wine"
+                onChange={(e) => setPriceClp(formatClpInput(e.target.value))}
+                placeholder="12.990"
+                className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm tabular-nums outline-none focus:border-yaya-wine"
               />
             </div>
 
@@ -332,11 +372,26 @@ export function ProductFormModal({
             />
           </div>
 
-          {/* Descripción opcional */}
+          {/* Descripción opcional + Generar con IA */}
           <div>
-            <label htmlFor="prod-desc" className="mb-1 block text-xs font-medium">
-              Descripción (opcional)
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label htmlFor="prod-desc" className="text-xs font-medium">
+                Descripción (opcional)
+              </label>
+              <button
+                type="button"
+                disabled={generatingAi}
+                onClick={handleGenerateDescription}
+                className="inline-flex items-center gap-1 rounded-full bg-yaya-surface px-3 py-1 text-[11px] font-medium text-yaya-wine transition-colors hover:bg-yaya-accent/15 disabled:opacity-50"
+              >
+                {generatingAi ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-yaya-accent" />
+                ) : (
+                  <Sparkles className="h-3 w-3 text-yaya-accent" />
+                )}
+                <span>{generatingAi ? "Generando…" : "Generar con IA"}</span>
+              </button>
+            </div>
             <textarea
               id="prod-desc"
               rows={2}

@@ -1,8 +1,11 @@
 """Configuración centralizada del backend mediante variables de entorno."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 
 class Settings(BaseSettings):
@@ -28,8 +31,12 @@ class Settings(BaseSettings):
     frontend_url: str = "http://127.0.0.1:3000"
     revalidate_secret: str = "dev-revalidate-secret"
 
+    # Google AI Studio (Gemini) para redactar descripciones de joyas desde /admin
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(ROOT_ENV_FILE, ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )

@@ -9,6 +9,8 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
+import { CartProvider } from "@/components/CartProvider";
+import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,7 +30,9 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="min-h-screen bg-yaya-bg font-sans text-yaya-wine antialiased">
-        {children}
+        <ToastProvider>
+          <CartProvider>{children}</CartProvider>
+        </ToastProvider>
       </body>
     </html>
   );

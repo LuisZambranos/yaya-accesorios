@@ -4,26 +4,26 @@ import { useMemo, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
 import { buttonStyles } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
-import {
-  MaterialType,
-  MockCategory,
-  MockProduct,
-} from "@/data/mockProducts";
+import { CatalogCategory, CatalogProduct } from "@/lib/catalog";
 
 interface CatalogSectionProps {
-  categories: MockCategory[];
-  products: MockProduct[];
+  categories: CatalogCategory[];
+  products: CatalogProduct[];
+  whatsappPhone: string;
 }
 
-const MATERIALS: Array<"Todos" | MaterialType> = [
-  "Todos",
-  "Plata 925",
-  "Baño de Oro 18k",
-];
-
-export function CatalogSection({ categories, products }: CatalogSectionProps) {
+export function CatalogSection({
+  categories,
+  products,
+  whatsappPhone,
+}: CatalogSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("todo");
-  const [selectedMaterial, setSelectedMaterial] = useState<"Todos" | MaterialType>("Todos");
+  const [selectedMaterial, setSelectedMaterial] = useState<string>("Todos");
+
+  const availableMaterials = useMemo(() => {
+    const unique = Array.from(new Set(products.map((p) => p.material)));
+    return ["Todos", ...unique];
+  }, [products]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((item) => {
@@ -57,7 +57,6 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
       id="catalogo"
       className="mx-auto max-w-7xl scroll-mt-20 px-5 py-10 md:px-8 md:py-16"
     >
-      {/* Filtros horizontales estilo Lumiel con contador en superíndice */}
       <Reveal className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div
           role="tablist"
@@ -90,50 +89,55 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
           })}
         </div>
 
-        {/* Selector sutil de material */}
-        <div className="flex items-center gap-2">
-          {MATERIALS.map((material) => {
-            const isActive = selectedMaterial === material;
-            return (
-              <button
-                key={material}
-                type="button"
-                onClick={() => setSelectedMaterial(material)}
-                className={buttonStyles({
-                  variant: isActive ? "primary" : "surface",
-                  size: "sm",
-                })}
-              >
-                {material}
-              </button>
-            );
-          })}
-        </div>
+        {availableMaterials.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {availableMaterials.map((material) => {
+              const isActive = selectedMaterial === material;
+              return (
+                <button
+                  key={material}
+                  type="button"
+                  onClick={() => setSelectedMaterial(material)}
+                  className={buttonStyles({
+                    variant: isActive ? "primary" : "surface",
+                    size: "sm",
+                  })}
+                >
+                  {material}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </Reveal>
 
-      {/* Grilla de productos con animación suave al cambiar filtros */}
       {filteredProducts.length === 0 ? (
         <div
           key={`empty-${selectedCategory}-${selectedMaterial}`}
           className="yaya-filter-enter mt-10 rounded-3xl bg-yaya-surface px-6 py-16 text-center"
         >
           <p className="font-serif text-2xl text-yaya-wine">
-            No encontramos piezas con ese filtro
+            {products.length === 0
+              ? "Muy pronto nuevas joyas"
+              : "No encontramos piezas con ese filtro"}
           </p>
           <p className="mt-2 text-sm text-yaya-muted">
-            Prueba cambiando la categoría o el material para ver todo nuestro
-            catálogo disponible.
+            {products.length === 0
+              ? "Estamos cargando nuestro catálogo. Vuelve en unos minutos o escríbenos por WhatsApp."
+              : "Prueba cambiando la categoría o el material para ver todo nuestro catálogo disponible."}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategory("todo");
-              setSelectedMaterial("Todos");
-            }}
-            className={buttonStyles({ variant: "primary", size: "md", className: "mt-6" })}
-          >
-            Ver todo el catálogo
-          </button>
+          {products.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("todo");
+                setSelectedMaterial("Todos");
+              }}
+              className={buttonStyles({ variant: "primary", size: "md", className: "mt-6" })}
+            >
+              Ver todo el catálogo
+            </button>
+          )}
         </div>
       ) : (
         <div
@@ -144,6 +148,7 @@ export function CatalogSection({ categories, products }: CatalogSectionProps) {
             <ProductCard
               key={product.id}
               product={product}
+              whatsappPhone={whatsappPhone}
               priority={index < 4}
             />
           ))}

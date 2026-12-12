@@ -3,17 +3,21 @@ import Link from "next/link";
 import { ProductActions } from "@/components/ProductActions";
 import { Badge } from "@/components/ui/Badge";
 import { PriceTag } from "@/components/ui/PriceTag";
-import { MockProduct } from "@/data/mockProducts";
+import { CatalogProduct } from "@/lib/catalog";
 
 interface ProductCardProps {
-  product: MockProduct;
+  product: CatalogProduct;
+  whatsappPhone: string;
   priority?: boolean;
 }
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({
+  product,
+  whatsappPhone,
+  priority = false,
+}: ProductCardProps) {
   return (
     <article className="yaya-glass-card group flex flex-col rounded-3xl p-4 md:p-5">
-      {/* Cabecera de la tarjeta: Badge discreto arriba a la izquierda */}
       <div className="flex min-h-6 items-center justify-between">
         {!product.isAvailable ? (
           <Badge variant="muted">Agotado</Badge>
@@ -28,7 +32,6 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         </span>
       </div>
 
-      {/* Fotografía centrada con espacio negativo generoso */}
       <Link
         href={`/producto/${product.slug}`}
         className="relative my-3 block aspect-square w-full overflow-hidden rounded-2xl"
@@ -45,7 +48,6 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         />
       </Link>
 
-      {/* Información y acciones */}
       <div className="mt-auto pt-2">
         <p className="text-[11px] font-medium tracking-wide text-yaya-muted">
           {product.material}
@@ -59,7 +61,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <PriceTag value={product.priceClp} size="md" />
-          <ProductActions product={product} variant="compact" />
+          <ProductActions
+            product={product}
+            whatsappPhone={whatsappPhone}
+            variant="compact"
+          />
         </div>
       </div>
     </article>
