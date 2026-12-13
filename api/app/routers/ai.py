@@ -47,13 +47,14 @@ def describe_product(
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{settings.gemini_model}:generateContent?key={api_key}"
+        f"{settings.gemini_model}:generateContent"
     )
 
     try:
         with httpx.Client(timeout=15.0) as client:
             res = client.post(
                 url,
+                headers={"x-goog-api-key": api_key},
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"temperature": 0.7, "maxOutputTokens": 140},

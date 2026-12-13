@@ -14,9 +14,11 @@ import { CatalogProduct } from "@/lib/catalog";
 
 export interface CartItem {
   id: number;
+  sku: string;
   slug: string;
   name: string;
   material: string;
+  measureOrFit: string | null;
   priceClp: number;
   image: string;
   stock: number;
@@ -38,7 +40,7 @@ interface CartContextValue {
   clearCart: () => void;
 }
 
-const STORAGE_KEY = "yaya_cart_v1";
+const STORAGE_KEY = "yaya_cart_v2";
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -47,7 +49,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [whatsappPhone, setWhatsappPhone] = useState("56912345678");
   const [hydrated, setHydrated] = useState(false);
 
-  // Hidratamos desde localStorage solo en cliente
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -90,9 +91,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ...prev,
         {
           id: product.id,
+          sku: product.sku,
           slug: product.slug,
           name: product.name,
           material: product.material,
+          measureOrFit: product.measureOrFit,
           priceClp: product.priceClp,
           image: product.image,
           stock: maxStock,
@@ -100,7 +103,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         },
       ];
     });
-    setIsOpen(true);
   }, []);
 
   const updateQuantity = useCallback((productId: number, nextQuantity: number) => {

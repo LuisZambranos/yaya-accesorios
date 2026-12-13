@@ -8,7 +8,6 @@ Create Date: 2026-12-12 10:00:00
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-
 from alembic import op
 
 revision: str = "0002_store_settings"

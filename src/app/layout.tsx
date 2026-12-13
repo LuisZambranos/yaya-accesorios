@@ -20,6 +20,11 @@ export const metadata: Metadata = {
   },
   description:
     "Catálogo de joyería en Baño de Oro y Plata 925: aros, collares, pulseras y anillos. Brilla en cada detalle y pide directo por WhatsApp.",
+  icons: {
+    icon: "/favicon-yaya.png?v=2",
+    shortcut: "/favicon-yaya.png?v=2",
+    apple: "/favicon-yaya.png?v=2",
+  },
 };
 
 export default function RootLayout({

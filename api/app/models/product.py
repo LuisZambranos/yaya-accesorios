@@ -22,16 +22,21 @@ class Product(Base):
         index=True,
         nullable=False,
     )
+    sku: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     slug: Mapped[str] = mapped_column(String(180), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     price_clp: Mapped[int] = mapped_column(Integer, nullable=False)
     material: Mapped[str] = mapped_column(String(100), nullable=False)
+    measure_or_fit: Mapped[str | None] = mapped_column(String(80), nullable=True)
     stock: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
     is_available: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )
     is_featured: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
+    needs_review: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false", nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(

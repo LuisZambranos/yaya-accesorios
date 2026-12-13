@@ -1,4 +1,4 @@
-"""CRUD de productos con paginación, filtros y borrado sincronizado en Cloudinary."""
+"""CRUD de productos con SKU obligatorio, filtros, revisión y borrado en Cloudinary."""
 
 import math
 
@@ -20,10 +20,32 @@ from app.schemas.catalog import (
     ProductCreate,
     ProductListResponse,
     ProductOut,
+    ProductReviewUpdate,
     ProductUpdate,
 )
 
 router = APIRouter(prefix="/v1/products", tags=["products"])
+
+
+def _normalize_sku(raw_sku: str) -> str:
+    cleaned = raw_sku.strip().upper()
+    if len(cleaned) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El código SKU debe tener al menos 2 caracteres",
+        )
+    return cleaned
+
+
+def _ensure_unique_sku(db: Session, sku: str, exclude_id: int | None = None) -> None:
+    stmt = select(Product.id).where(func.upper(Product.sku) == sku)
+    if exclude_id is not None:
+        stmt = stmt.where(Product.id != exclude_id)
+    if db.scalar(stmt) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Ya existe una joya registrada con el código SKU '{sku}'",
+        )
 
 
 def _unique_product_slug(db: Session, base_text: str, exclude_id: int | None = None) -> str:
@@ -55,12 +77,13 @@ def list_products(
     category: str | None = Query(default=None, description="Slug de categoría"),
     material: str | None = Query(default=None, description="Material exacto o parcial"),
     available_only: bool = Query(default=False),
+    needs_review: bool | None = Query(default=None),
     search: str | None = Query(default=None, min_length=1, max_length=100),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=24, ge=1, le=100),
+    page_size: int = Query(default=24, ge=1, le=600),
     db: Session = Depends(get_db),
 ):
-    """Lista productos con filtros y paginación."""
+    """Lista productos con filtros por categoría, material, revisión, SKU y paginación."""
     filters = []
     if category:
         filters.append(Product.category.has(Category.slug == category.strip().lower()))
@@ -68,9 +91,15 @@ def list_products(
         filters.append(Product.material.ilike(f"%{material.strip()}%"))
     if available_only:
         filters.append(Product.is_available.is_(True))
+    if needs_review is not None:
+        filters.append(Product.needs_review.is_(needs_review))
     if search:
         term = f"%{search.strip()}%"
-        filters.append(Product.name.ilike(term) | Product.material.ilike(term))
+        filters.append(
+            Product.sku.ilike(term)
+            | Product.name.ilike(term)
+            | Product.material.ilike(term)
+        )
 
     count_stmt = select(func.count()).select_from(Product)
     if filters:
@@ -121,7 +150,7 @@ def create_product(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    """Crea un nuevo producto con sus imágenes en Cloudinary (solo admin)."""
+    """Crea un nuevo producto con SKU único e imágenes en Cloudinary (solo admin)."""
     category = db.scalar(select(Category).where(Category.id == payload.category_id))
     if not category:
         raise HTTPException(
@@ -129,17 +158,25 @@ def create_product(
             detail="La categoría seleccionada no existe",
         )
 
-    slug = _unique_product_slug(db, payload.slug or payload.name)
+    sku = _normalize_sku(payload.sku)
+    _ensure_unique_sku(db, sku)
+
+    slug = _unique_product_slug(db, payload.slug or f"{payload.name}-{sku}")
+    measure = payload.measure_or_fit.strip() if payload.measure_or_fit else None
+
     product = Product(
         category_id=payload.category_id,
+        sku=sku,
         name=payload.name.strip(),
         slug=slug,
         description=payload.description.strip() if payload.description else None,
         price_clp=payload.price_clp,
         material=payload.material.strip(),
+        measure_or_fit=measure or None,
         stock=payload.stock,
         is_available=payload.is_available,
         is_featured=payload.is_featured,
+        needs_review=payload.needs_review,
     )
     for idx, img in enumerate(payload.images):
         product.images.append(
@@ -181,6 +218,11 @@ def update_product(
             )
         product.category_id = payload.category_id
 
+    if payload.sku is not None:
+        new_sku = _normalize_sku(payload.sku)
+        _ensure_unique_sku(db, new_sku, exclude_id=product.id)
+        product.sku = new_sku
+
     if payload.name is not None:
         product.name = payload.name.strip()
     if payload.slug is not None:
@@ -191,12 +233,16 @@ def update_product(
         product.price_clp = payload.price_clp
     if payload.material is not None:
         product.material = payload.material.strip()
+    if payload.measure_or_fit is not None:
+        product.measure_or_fit = payload.measure_or_fit.strip() or None
     if payload.stock is not None:
         product.stock = payload.stock
     if payload.is_available is not None:
         product.is_available = payload.is_available
     if payload.is_featured is not None:
         product.is_featured = payload.is_featured
+    if payload.needs_review is not None:
+        product.needs_review = payload.needs_review
 
     removed_public_ids: list[str] = []
     if payload.images is not None:
@@ -244,6 +290,26 @@ def toggle_product_availability(
     updated = _load_product(db, product.id)
     trigger_catalog_revalidation(slug=product.slug)
     return updated
+
+
+@router.patch("/{product_id}/review", response_model=ProductOut)
+def update_product_review_status(
+    product_id: int,
+    payload: ProductReviewUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Marca o desmarca una joya como pendiente de revisión desde el panel admin."""
+    product = _load_product(db, product_id)
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producto no encontrado",
+        )
+
+    product.needs_review = payload.needs_review
+    db.commit()
+    return _load_product(db, product.id)
 
 
 @router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)

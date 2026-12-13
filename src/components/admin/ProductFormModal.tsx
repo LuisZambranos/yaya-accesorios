@@ -1,39 +1,68 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState } from "react";
-import { Camera, Loader2, Sparkles, Trash2, X } from "lucide-react";
+import { Camera, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { buttonStyles } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { ApiCategory, ApiProduct } from "@/lib/apiTypes";
-import { UploadedImageAsset, uploadProductImage } from "@/lib/uploadMedia";
+import {
+  CATEGORY_SKU_PREFIX,
+  MATERIAL_PRESETS,
+  MEASURE_PRESETS,
+} from "@/lib/catalogConstants";
 import { formatClpInput, parseClpInput } from "@/lib/format";
+import { UploadedImageAsset, uploadProductImage } from "@/lib/uploadMedia";
 
 interface ProductFormModalProps {
   categories: ApiCategory[];
+  existingSkus: string[];
   initialProduct?: ApiProduct | null;
   onClose: () => void;
   onSaved: (saved: ApiProduct) => void;
 }
 
-const MATERIAL_PRESETS = ["Baño de Oro 18k", "Plata 925"];
+function suggestNextSku(categorySlug: string | undefined, existingSkus: string[]): string {
+  const prefix = (categorySlug && CATEGORY_SKU_PREFIX[categorySlug]) || "JY";
+  const used = new Set(existingSkus.map((s) => s.toUpperCase()));
+  let maxNum = 0;
+  const regex = new RegExp(`^${prefix}0*(\\d+)$`, "i");
+  for (const s of used) {
+    const match = s.match(regex);
+    if (match) {
+      maxNum = Math.max(maxNum, Number(match[1]));
+    }
+  }
+  let next = maxNum + 1;
+  while (used.has(`${prefix}${String(next).padStart(3, "0")}`)) {
+    next += 1;
+  }
+  return `${prefix}${String(next).padStart(3, "0")}`;
+}
 
 export function ProductFormModal({
   categories,
+  existingSkus,
   initialProduct,
   onClose,
   onSaved,
 }: ProductFormModalProps) {
   const isEditing = Boolean(initialProduct);
+  const initialCatId = initialProduct?.category_id ?? categories[0]?.id ?? 0;
+  const initialCatSlug = categories.find((c) => c.id === initialCatId)?.slug;
 
+  const [sku, setSku] = useState(
+    initialProduct?.sku ?? suggestNextSku(initialCatSlug, existingSkus)
+  );
   const [name, setName] = useState(initialProduct?.name ?? "");
   const [priceClp, setPriceClp] = useState(
     initialProduct ? formatClpInput(String(initialProduct.price_clp)) : ""
   );
-  const [categoryId, setCategoryId] = useState<number>(
-    initialProduct?.category_id ?? categories[0]?.id ?? 0
-  );
-  const [material, setMaterial] = useState(
+  const [categoryId, setCategoryId] = useState<number>(initialCatId);
+  const [material, setMaterial] = useState<string>(
     initialProduct?.material ?? MATERIAL_PRESETS[0]
+  );
+  const [measureOrFit, setMeasureOrFit] = useState<string>(
+    initialProduct?.measure_or_fit ?? ""
   );
   const [stock, setStock] = useState(
     initialProduct ? String(initialProduct.stock) : "1"
@@ -47,6 +76,8 @@ export function ProductFormModal({
   const [isFeatured, setIsFeatured] = useState(
     initialProduct?.is_featured ?? false
   );
+  // Si abre a editar una joya de carga inicial, por defecto al guardar pasa a revisada
+  const [needsReview, setNeedsReview] = useState<boolean>(false);
   const [images, setImages] = useState<UploadedImageAsset[]>(
     initialProduct?.images.map((img) => ({
       url: img.url,
@@ -76,7 +107,7 @@ export function ProductFormModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          material: material.trim() || "Baño de Oro 18k",
+          material: material.trim() || MATERIAL_PRESETS[0],
           category_name: cat?.name ?? null,
         }),
       });
@@ -127,14 +158,19 @@ export function ProductFormModal({
     event.preventDefault();
     setError(null);
 
+    const cleanedSku = sku.trim().toUpperCase();
     const parsedPrice = parseClpInput(priceClp);
     const parsedStock = Math.max(0, Math.round(Number(stock || "1")));
 
+    if (cleanedSku.length < 2) {
+      setError("El código SKU es obligatorio (ej. CO195, PU010, AR050).");
+      return;
+    }
     if (!categoryId) {
       setError("Crea o selecciona una categoría primero.");
       return;
     }
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+    if (parsedPrice <= 0) {
       setError("Ingresa un precio válido en CLP (mayor a 0).");
       return;
     }
@@ -143,13 +179,16 @@ export function ProductFormModal({
     try {
       const payload = {
         category_id: categoryId,
+        sku: cleanedSku,
         name: name.trim(),
         description: description.trim() || null,
         price_clp: parsedPrice,
         material: material.trim(),
+        measure_or_fit: measureOrFit.trim() || null,
         stock: parsedStock,
         is_available: isAvailable,
         is_featured: isFeatured,
+        needs_review: needsReview,
         images: images.map((img, idx) => ({
           url: img.url,
           public_id: img.public_id,
@@ -206,6 +245,16 @@ export function ProductFormModal({
           </button>
         </div>
 
+        {initialProduct?.needs_review && (
+          <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-yaya-gold/40 bg-yaya-gold/10 px-3.5 py-2.5 text-xs text-yaya-wine">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-yaya-accent" />
+            <span>
+              Cargada automáticamente del catálogo. Confirma stock o foto y al
+              guardar quedará marcada como <strong>revisada</strong>.
+            </span>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {/* Subida rápida de foto desde cámara o galería */}
           <div>
@@ -217,13 +266,13 @@ export function ProductFormModal({
               {images.map((img, idx) => (
                 <div
                   key={img.public_id}
-                  className="relative h-20 w-20 overflow-hidden rounded-2xl bg-yaya-surface"
+                  className="relative h-20 w-20 overflow-hidden rounded-2xl border border-yaya-wine/10 bg-yaya-white"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={img.url}
                     alt={`Foto ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain p-1"
                   />
                   <button
                     type="button"
@@ -268,10 +317,71 @@ export function ProductFormModal({
             )}
           </div>
 
+          {/* Categoría + Código SKU obligatorio */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="prod-category" className="mb-1 block text-xs font-medium">
+                Categoría
+              </label>
+              <select
+                id="prod-category"
+                value={categoryId}
+                onChange={(e) => {
+                  const nextCatId = Number(e.target.value);
+                  setCategoryId(nextCatId);
+                  if (!isEditing) {
+                    const nextSlug = categories.find((c) => c.id === nextCatId)?.slug;
+                    setSku(suggestNextSku(nextSlug, existingSkus));
+                  }
+                }}
+                className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm outline-none focus:border-yaya-wine"
+              >
+                {categories.length === 0 && (
+                  <option value={0}>Sin categorías aún</option>
+                )}
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label htmlFor="prod-sku" className="text-xs font-medium">
+                  Código SKU *
+                </label>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const slug = categories.find((c) => c.id === categoryId)?.slug;
+                      setSku(suggestNextSku(slug, existingSkus));
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-yaya-accent hover:underline"
+                  >
+                    <Wand2 className="h-3 w-3" />
+                    <span>Sugerir</span>
+                  </button>
+                )}
+              </div>
+              <input
+                id="prod-sku"
+                type="text"
+                required
+                value={sku}
+                onChange={(e) => setSku(e.target.value.toUpperCase())}
+                placeholder="Ej. CO195-3"
+                className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm font-semibold uppercase tracking-wide outline-none focus:border-yaya-wine"
+              />
+            </div>
+          </div>
+
           {/* Nombre */}
           <div>
             <label htmlFor="prod-name" className="mb-1 block text-xs font-medium">
-              Nombre de la joya
+              Nombre de la joya *
             </label>
             <input
               id="prod-name"
@@ -279,16 +389,16 @@ export function ProductFormModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Aros Chunky Orgánicos"
+              placeholder="Ej. Collar Cadena Tejido Chino con Cruz"
               className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm outline-none focus:border-yaya-wine"
             />
           </div>
 
-          {/* Precio CLP + Stock */}
+          {/* Precio CLP + Cantidad (Stock) */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="prod-price" className="mb-1 block text-xs font-medium">
-                Precio (CLP)
+                Precio (CLP) *
               </label>
               <input
                 id="prod-price"
@@ -297,14 +407,14 @@ export function ProductFormModal({
                 required
                 value={priceClp}
                 onChange={(e) => setPriceClp(formatClpInput(e.target.value))}
-                placeholder="12.990"
+                placeholder="15.000"
                 className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm tabular-nums outline-none focus:border-yaya-wine"
               />
             </div>
 
             <div>
               <label htmlFor="prod-stock" className="mb-1 block text-xs font-medium">
-                Stock
+                Cantidad disponible (Stock) *
               </label>
               <input
                 id="prod-stock"
@@ -320,34 +430,12 @@ export function ProductFormModal({
             </div>
           </div>
 
-          {/* Categoría */}
+          {/* Material / Especificación real del catálogo */}
           <div>
-            <label htmlFor="prod-category" className="mb-1 block text-xs font-medium">
-              Categoría
+            <label htmlFor="prod-material" className="mb-1.5 block text-xs font-medium">
+              Material / Especificación *
             </label>
-            <select
-              id="prod-category"
-              value={categoryId}
-              onChange={(e) => setCategoryId(Number(e.target.value))}
-              className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-3 text-sm outline-none focus:border-yaya-wine"
-            >
-              {categories.length === 0 && (
-                <option value={0}>Sin categorías aún</option>
-              )}
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Material con botones rápidos */}
-          <div>
-            <label htmlFor="prod-material" className="mb-1 block text-xs font-medium">
-              Material
-            </label>
-            <div className="mb-2 flex flex-wrap gap-2">
+            <div className="mb-2 flex flex-wrap gap-1.5">
               {MATERIAL_PRESETS.map((preset) => (
                 <button
                   key={preset}
@@ -356,6 +444,7 @@ export function ProductFormModal({
                   className={buttonStyles({
                     variant: material === preset ? "primary" : "surface",
                     size: "sm",
+                    className: "px-3 py-1.5 text-[11px]",
                   })}
                 >
                   {preset}
@@ -368,6 +457,39 @@ export function ProductFormModal({
               required
               value={material}
               onChange={(e) => setMaterial(e.target.value)}
+              className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
+            />
+          </div>
+
+          {/* Medida / Ajuste real del catálogo (opcional) */}
+          <div>
+            <label htmlFor="prod-measure" className="mb-1.5 block text-xs font-medium">
+              Medida o Ajuste (opcional: largo cadena, mm o talla anillo)
+            </label>
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {MEASURE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() =>
+                    setMeasureOrFit((curr) => (curr === preset ? "" : preset))
+                  }
+                  className={buttonStyles({
+                    variant: measureOrFit === preset ? "primary" : "surface",
+                    size: "sm",
+                    className: "px-2.5 py-1 text-[11px]",
+                  })}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <input
+              id="prod-measure"
+              type="text"
+              value={measureOrFit}
+              onChange={(e) => setMeasureOrFit(e.target.value)}
+              placeholder="Ej. 45 cm, Ajustable, 16 mm…"
               className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
             />
           </div>
@@ -397,7 +519,7 @@ export function ProductFormModal({
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detalles, largo, cierre, etc."
+              placeholder="Detalles, brillo, cierre, etc."
               className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
             />
           </div>
@@ -422,6 +544,16 @@ export function ProductFormModal({
                 className="h-4 w-4 accent-yaya-accent"
               />
               <span>Destacado en portada</span>
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+              <input
+                type="checkbox"
+                checked={needsReview}
+                onChange={(e) => setNeedsReview(e.target.checked)}
+                className="h-4 w-4 accent-yaya-gold"
+              />
+              <span>Dejar marcada como pendiente de revisar</span>
             </label>
           </div>
 

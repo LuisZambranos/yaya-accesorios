@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  CheckCheck,
   ExternalLink,
   Images,
   LogOut,
@@ -38,6 +39,10 @@ const DEFAULT_CATEGORIES = [
   { name: "Anillos", display_order: 4 },
 ];
 
+const ADMIN_PAGE_STEP = 40;
+
+type ReviewFilter = "all" | "pending" | "reviewed";
+
 async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
     const data = (await res.json()) as { detail?: unknown };
@@ -59,6 +64,10 @@ export function AdminDashboard() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number>(0);
+  const [visibleLimit, setVisibleLimit] = useState<number>(ADMIN_PAGE_STEP);
+
   const [newCategoryName, setNewCategoryName] = useState("");
   const [creatingCategories, setCreatingCategories] = useState(false);
 
@@ -86,11 +95,10 @@ export function AdminDashboard() {
   const loadData = useCallback(async () => {
     setActionError(null);
     try {
-      // Disparamos las 4 consultas en paralelo para evitar rondas secuenciales
       const [meRes, catRes, prodRes, settingsRes] = await Promise.all([
         fetch("/api/v1/auth/me", { credentials: "include" }),
         fetch("/api/v1/categories", { cache: "no-store" }),
-        fetch("/api/v1/products?page_size=100", { cache: "no-store" }),
+        fetch("/api/v1/products?page_size=600", { cache: "no-store" }),
         fetch("/api/v1/settings", { cache: "no-store" }),
       ]);
 
@@ -125,16 +133,40 @@ export function AdminDashboard() {
     loadData();
   }, [loadData]);
 
+  const existingSkus = useMemo(() => products.map((p) => p.sku), [products]);
+
+  const reviewCounts = useMemo(() => {
+    let pending = 0;
+    for (const p of products) {
+      if (p.needs_review) pending += 1;
+    }
+    return {
+      all: products.length,
+      pending,
+      reviewed: products.length - pending,
+    };
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      if (reviewFilter === "pending" && !p.needs_review) return false;
+      if (reviewFilter === "reviewed" && p.needs_review) return false;
+      if (selectedCategoryId > 0 && p.category_id !== selectedCategoryId) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        p.sku.toLowerCase().includes(q) ||
         p.name.toLowerCase().includes(q) ||
         p.material.toLowerCase().includes(q) ||
+        (p.measure_or_fit?.toLowerCase().includes(q) ?? false) ||
         (p.category?.name.toLowerCase().includes(q) ?? false)
-    );
-  }, [products, search]);
+      );
+    });
+  }, [products, search, reviewFilter, selectedCategoryId]);
+
+  const visibleProducts = filteredProducts.slice(0, visibleLimit);
 
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", {
@@ -202,16 +234,40 @@ export function AdminDashboard() {
           p.id === product.id ? { ...p, is_available: product.is_available } : p
         )
       );
-      setActionError(
-        await extractErrorMessage(res, "No se pudo cambiar disponibilidad")
+      const msg = await extractErrorMessage(res, "No se pudo cambiar disponibilidad");
+      setActionError(msg);
+      toast.error(msg);
+    }
+  }
+
+  async function handleMarkReviewed(product: ApiProduct) {
+    setActionError(null);
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, needs_review: false } : p))
+    );
+
+    const res = await fetch(`/api/v1/products/${product.id}/review`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ needs_review: false }),
+    });
+
+    if (res.ok) {
+      toast.success(`${product.sku} marcada como revisada`);
+    } else {
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, needs_review: true } : p))
       );
+      toast.error("No se pudo actualizar el estado de revisión");
     }
   }
 
   function handleDeleteProduct(product: ApiProduct) {
     setConfirmState({
-      title: `¿Eliminar "${product.name}"?`,
-      description: "Se quitará del catálogo y también se eliminarán sus fotos de Cloudinary.",
+      title: `¿Eliminar "${product.name}" (${product.sku})?`,
+      description:
+        "Se quitará del catálogo y también se eliminarán sus fotos de Cloudinary.",
       confirmLabel: "Eliminar joya",
       onConfirm: async () => {
         setActionError(null);
@@ -277,10 +333,11 @@ export function AdminDashboard() {
       const created = (await res.json()) as ApiCategory;
       setCategories((prev) => [...prev, created]);
       setNewCategoryName("");
+      toast.success(`Categoría "${created.name}" creada`);
     } else {
-      setActionError(
-        await extractErrorMessage(res, "No se pudo crear la categoría")
-      );
+      const msg = await extractErrorMessage(res, "No se pudo crear la categoría");
+      setActionError(msg);
+      toast.error(msg);
     }
   }
 
@@ -297,9 +354,13 @@ export function AdminDashboard() {
         });
         if (res.ok) {
           setCategories((prev) => prev.filter((c) => c.id !== category.id));
+          if (selectedCategoryId === category.id) setSelectedCategoryId(0);
           toast.success(`Categoría "${category.name}" eliminada`);
         } else {
-          const msg = await extractErrorMessage(res, "No se pudo eliminar la categoría");
+          const msg = await extractErrorMessage(
+            res,
+            "No se pudo eliminar la categoría"
+          );
           setActionError(msg);
           toast.error(msg);
         }
@@ -317,7 +378,6 @@ export function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-yaya-bg pb-24 text-yaya-wine">
-      {/* Header móvil limpio */}
       <header className="sticky top-0 z-30 border-b border-yaya-wine/10 bg-yaya-bg/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 md:px-6">
           <div>
@@ -367,7 +427,7 @@ export function AdminDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 pt-6 md:px-6">
+      <main className="mx-auto max-w-4xl space-y-5 px-4 pt-6 md:px-6">
         {actionError && (
           <div
             role="alert"
@@ -469,7 +529,7 @@ export function AdminDashboard() {
           </section>
         )}
 
-        {/* Bloque de categorías iniciales si la BD está vacía */}
+        {/* Categorías (clic para filtrar + botón × para eliminar vacías) */}
         {categories.length === 0 ? (
           <section className="rounded-3xl bg-yaya-surface p-5">
             <div className="flex items-center gap-2 text-xs font-medium text-yaya-gold">
@@ -500,19 +560,51 @@ export function AdminDashboard() {
         ) : (
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-yaya-surface px-4 py-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              {categories.map((cat) => (
-                <Badge key={cat.id} variant="white" className="pr-1.5">
-                  <span>{cat.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCategory(cat)}
-                    aria-label={`Eliminar categoría ${cat.name}`}
-                    className="rounded-full p-0.5 text-yaya-muted transition-colors hover:bg-yaya-surface hover:text-yaya-accent"
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategoryId(0);
+                  setVisibleLimit(ADMIN_PAGE_STEP);
+                }}
+                className={buttonStyles({
+                  variant: selectedCategoryId === 0 ? "primary" : "secondary",
+                  size: "sm",
+                  className: "px-3 py-1 text-[11px]",
+                })}
+              >
+                Todas
+              </button>
+              {categories.map((cat) => {
+                const isSelected = selectedCategoryId === cat.id;
+                return (
+                  <span
+                    key={cat.id}
+                    className={`inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1.5 text-[11px] font-medium transition-colors ${
+                      isSelected
+                        ? "bg-yaya-wine text-yaya-white"
+                        : "bg-yaya-white text-yaya-wine"
+                    }`}
                   >
-                    <X className="h-3 w-3" />
-                  </button>
-                </Badge>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategoryId(isSelected ? 0 : cat.id);
+                        setVisibleLimit(ADMIN_PAGE_STEP);
+                      }}
+                    >
+                      {cat.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCategory(cat)}
+                      aria-label={`Eliminar categoría ${cat.name}`}
+                      className="rounded-full p-0.5 opacity-70 transition-opacity hover:opacity-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                );
+              })}
             </div>
             <form onSubmit={handleCreateCategory} className="flex items-center gap-1.5">
               <input
@@ -532,15 +624,64 @@ export function AdminDashboard() {
           </section>
         )}
 
-        {/* Buscador + Botón Nueva Joya */}
+        {/* Filtro rápido de estado de revisión (carga inicial vs revisados) */}
+        {products.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setReviewFilter("all");
+                setVisibleLimit(ADMIN_PAGE_STEP);
+              }}
+              className={buttonStyles({
+                variant: reviewFilter === "all" ? "primary" : "surface",
+                size: "sm",
+              })}
+            >
+              Todas ({reviewCounts.all})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setReviewFilter("pending");
+                setVisibleLimit(ADMIN_PAGE_STEP);
+              }}
+              className={buttonStyles({
+                variant: reviewFilter === "pending" ? "primary" : "surface",
+                size: "sm",
+              })}
+            >
+              <span className="h-2 w-2 animate-pulse rounded-full bg-yaya-accent" />
+              <span>Pendientes de revisar ({reviewCounts.pending})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setReviewFilter("reviewed");
+                setVisibleLimit(ADMIN_PAGE_STEP);
+              }}
+              className={buttonStyles({
+                variant: reviewFilter === "reviewed" ? "primary" : "surface",
+                size: "sm",
+              })}
+            >
+              Revisadas ({reviewCounts.reviewed})
+            </button>
+          </div>
+        )}
+
+        {/* Buscador + Botones Carga masiva y Nueva Joya */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-yaya-muted" />
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por nombre, material o categoría…"
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setVisibleLimit(ADMIN_PAGE_STEP);
+              }}
+              placeholder="Buscar por código SKU (ej. CO195), nombre o material…"
               className="w-full rounded-full border border-yaya-wine/15 bg-yaya-white py-3 pl-10 pr-4 text-sm outline-none focus:border-yaya-wine"
             />
           </div>
@@ -574,98 +715,161 @@ export function AdminDashboard() {
             <p className="font-serif text-2xl">
               {products.length === 0
                 ? "Aún no hay joyas cargadas"
-                : "Sin resultados para tu búsqueda"}
+                : "Sin resultados para tu filtro"}
             </p>
             <p className="mt-1 text-xs text-yaya-muted">
-              Toca &ldquo;Nueva joya&rdquo; para sacar una foto y publicarla en segundos.
+              {products.length === 0
+                ? 'Toca "Nueva joya" para sacar una foto y publicarla en segundos.'
+                : "Prueba con otro código SKU, categoría o estado de revisión."}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredProducts.map((product) => {
-              const thumb = product.images[0]?.url;
-              return (
-                <article
-                  key={product.id}
-                  className="flex items-center gap-3 rounded-3xl bg-yaya-surface p-3 sm:gap-4 sm:p-4"
-                >
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-yaya-white">
-                    {thumb ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={thumb}
-                        alt={product.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[10px] text-yaya-muted">
-                        Sin foto
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="truncate font-serif text-lg font-medium">
-                        {product.name}
-                      </h3>
-                      {product.is_featured && (
-                        <Badge variant="accent">Portada</Badge>
+          <>
+            <div className="space-y-3">
+              {visibleProducts.map((product) => {
+                const thumb = product.images[0]?.url;
+                return (
+                  <article
+                    key={product.id}
+                    className="flex items-center gap-3 rounded-3xl bg-yaya-surface p-3 sm:gap-4 sm:p-4"
+                  >
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-yaya-wine/10 bg-yaya-white">
+                      {thumb ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={thumb}
+                          alt={product.name}
+                          loading="lazy"
+                          className="h-full w-full object-contain p-1"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[10px] text-yaya-muted">
+                          Sin foto
+                        </div>
                       )}
                     </div>
-                    <p className="text-xs text-yaya-muted">
-                      {product.category?.name ?? "Sin categoría"} · {product.material}
-                    </p>
-                    <p className="mt-0.5 text-sm font-semibold">
-                      {formatCLP(product.price_clp)}
-                    </p>
-                  </div>
 
-                  <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAvailable(product)}
-                      className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
-                        product.is_available
-                          ? "bg-yaya-success/15 text-yaya-wine"
-                          : "bg-yaya-white text-yaya-muted"
-                      }`}
-                    >
-                      {product.is_available ? "Disponible" : "Agotado"}
-                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-yaya-white px-2 py-0.5 text-[10px] font-bold tracking-wider text-yaya-wine">
+                          {product.sku}
+                        </span>
+                        {product.is_featured && (
+                          <Badge variant="accent">Portada</Badge>
+                        )}
+                        {product.needs_review && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProduct(product);
+                              setModalOpen(true);
+                            }}
+                            title="Toca para revisar cantidad o datos"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-yaya-gold/50 bg-yaya-gold/15 px-2.5 py-0.5 text-[10px] font-semibold text-yaya-wine transition-colors hover:bg-yaya-gold/25"
+                          >
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-yaya-accent" />
+                            <span>Carga inicial · Revisar</span>
+                          </button>
+                        )}
+                      </div>
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingProduct(product);
-                          setModalOpen(true);
-                        }}
-                        aria-label={`Editar ${product.name}`}
-                        className={buttonStyles({ variant: "icon", size: "icon-sm" })}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteProduct(product)}
-                        aria-label={`Eliminar ${product.name}`}
-                        className={buttonStyles({ variant: "icon", size: "icon-sm" })}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-yaya-accent" />
-                      </button>
+                      <h3 className="mt-1 truncate font-serif text-lg font-medium">
+                        {product.name}
+                      </h3>
+
+                      <p className="truncate text-xs text-yaya-muted">
+                        {product.category?.name ?? "Sin categoría"} · {product.material}
+                        {product.measure_or_fit ? ` · ${product.measure_or_fit}` : ""}
+                      </p>
+
+                      <div className="mt-0.5 flex items-center gap-3">
+                        <span className="text-sm font-semibold">
+                          {formatCLP(product.price_clp)}
+                        </span>
+                        <span className="text-[11px] text-yaya-muted">
+                          Stock: <strong>{product.stock}</strong>
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+
+                    <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAvailable(product)}
+                        className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                          product.is_available
+                            ? "bg-yaya-success/15 text-yaya-wine"
+                            : "bg-yaya-white text-yaya-muted"
+                        }`}
+                      >
+                        {product.is_available ? "Disponible" : "Agotado"}
+                      </button>
+
+                      <div className="flex items-center gap-1">
+                        {product.needs_review && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkReviewed(product)}
+                            aria-label={`Marcar ${product.sku} como revisada`}
+                            title="Marcar como revisada (sin abrir)"
+                            className={buttonStyles({
+                              variant: "icon",
+                              size: "icon-sm",
+                            })}
+                          >
+                            <CheckCheck className="h-3.5 w-3.5 text-yaya-success" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProduct(product);
+                            setModalOpen(true);
+                          }}
+                          aria-label={`Editar ${product.name}`}
+                          title="Editar joya"
+                          className={buttonStyles({ variant: "icon", size: "icon-sm" })}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProduct(product)}
+                          aria-label={`Eliminar ${product.name}`}
+                          title="Eliminar joya"
+                          className={buttonStyles({ variant: "icon", size: "icon-sm" })}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-yaya-accent" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {visibleLimit < filteredProducts.length && (
+              <div className="flex flex-col items-center gap-2 pt-4">
+                <p className="text-xs text-yaya-muted">
+                  Mostrando {visibleProducts.length} de {filteredProducts.length} joyas
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => prev + ADMIN_PAGE_STEP)}
+                  className={buttonStyles({ variant: "secondary", size: "md" })}
+                >
+                  Cargar más en la lista
+                </button>
+              </div>
+            )}
+          </>
         )}
       </main>
 
       {modalOpen && (
         <ProductFormModal
           categories={categories}
+          existingSkus={existingSkus}
           initialProduct={editingProduct}
           onClose={() => setModalOpen(false)}
           onSaved={(saved) => {
@@ -685,6 +889,7 @@ export function AdminDashboard() {
       {bulkOpen && (
         <BulkUploadModal
           categories={categories}
+          existingSkus={existingSkus}
           onClose={() => setBulkOpen(false)}
           onCreatedMany={(created) => {
             setProducts((prev) => [...created, ...prev]);

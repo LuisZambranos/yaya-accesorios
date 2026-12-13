@@ -47,27 +47,33 @@ class ProductImageOut(BaseModel):
 
 class ProductCreate(BaseModel):
     category_id: int = Field(gt=0)
+    sku: str = Field(min_length=2, max_length=64, description="Código único obligatorio")
     name: str = Field(min_length=2, max_length=160)
     slug: str | None = Field(default=None, min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=2000)
     price_clp: int = Field(gt=0, description="Precio en CLP entero sin decimales")
     material: str = Field(min_length=2, max_length=100)
+    measure_or_fit: str | None = Field(default=None, max_length=80)
     stock: int = Field(default=1, ge=0)
     is_available: bool = True
     is_featured: bool = False
+    needs_review: bool = False
     images: list[ProductImageIn] = Field(default_factory=list, max_length=10)
 
 
 class ProductUpdate(BaseModel):
     category_id: int | None = Field(default=None, gt=0)
+    sku: str | None = Field(default=None, min_length=2, max_length=64)
     name: str | None = Field(default=None, min_length=2, max_length=160)
     slug: str | None = Field(default=None, min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=2000)
     price_clp: int | None = Field(default=None, gt=0)
     material: str | None = Field(default=None, min_length=2, max_length=100)
+    measure_or_fit: str | None = Field(default=None, max_length=80)
     stock: int | None = Field(default=None, ge=0)
     is_available: bool | None = None
     is_featured: bool | None = None
+    needs_review: bool | None = None
     images: list[ProductImageIn] | None = Field(default=None, max_length=10)
 
 
@@ -75,18 +81,25 @@ class ProductAvailabilityUpdate(BaseModel):
     is_available: bool
 
 
+class ProductReviewUpdate(BaseModel):
+    needs_review: bool
+
+
 class ProductOut(BaseModel):
     id: int
     category_id: int
     category: CategoryOut | None = None
+    sku: str
     name: str
     slug: str
     description: str | None
     price_clp: int
     material: str
+    measure_or_fit: str | None = None
     stock: int
     is_available: bool
     is_featured: bool
+    needs_review: bool
     created_at: datetime
     updated_at: datetime
     images: list[ProductImageOut] = []

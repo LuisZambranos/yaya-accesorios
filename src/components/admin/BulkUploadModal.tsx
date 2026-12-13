@@ -5,11 +5,13 @@ import { Images, Loader2, Sparkles, Trash2, X } from "lucide-react";
 import { buttonStyles } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { ApiCategory, ApiProduct } from "@/lib/apiTypes";
+import { CATEGORY_SKU_PREFIX, MATERIAL_PRESETS } from "@/lib/catalogConstants";
 import { formatClpInput, parseClpInput } from "@/lib/format";
 import { uploadProductImage } from "@/lib/uploadMedia";
 
 interface BulkUploadModalProps {
   categories: ApiCategory[];
+  existingSkus: string[];
   onClose: () => void;
   onCreatedMany: (created: ApiProduct[]) => void;
 }
@@ -18,6 +20,7 @@ interface DraftRow {
   localId: string;
   url: string;
   public_id: string;
+  sku: string;
   name: string;
   priceClp: string;
   categoryId: number;
@@ -25,8 +28,6 @@ interface DraftRow {
   description: string;
   generatingAi: boolean;
 }
-
-const MATERIALS = ["Baño de Oro 18k", "Plata 925"];
 
 function cleanFileNameToTitle(filename: string): string {
   return filename
@@ -38,6 +39,7 @@ function cleanFileNameToTitle(filename: string): string {
 
 export function BulkUploadModal({
   categories,
+  existingSkus,
   onClose,
   onCreatedMany,
 }: BulkUploadModalProps) {
@@ -45,15 +47,35 @@ export function BulkUploadModal({
   const [defaultCategoryId, setDefaultCategoryId] = useState<number>(
     categories[0]?.id ?? 0
   );
-  const [defaultMaterial, setDefaultMaterial] = useState<string>(MATERIALS[0]);
+  const [defaultMaterial, setDefaultMaterial] = useState<string>(
+    MATERIAL_PRESETS[0]
+  );
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [uploadingStatus, setUploadingStatus] = useState<string | null>(null);
   const [savingAll, setSavingAll] = useState(false);
+
+  function nextAvailableSku(catId: number, usedSet: Set<string>): string {
+    const slug = categories.find((c) => c.id === catId)?.slug;
+    const prefix = (slug && CATEGORY_SKU_PREFIX[slug]) || "JY";
+    let num = 1;
+    while (usedSet.has(`${prefix}${String(num).padStart(3, "0")}`)) {
+      num += 1;
+    }
+    const candidate = `${prefix}${String(num).padStart(3, "0")}`;
+    usedSet.add(candidate);
+    return candidate;
+  }
 
   async function handleFilesSelect(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
+
+    const usedSkus = new Set([
+      ...existingSkus.map((s) => s.toUpperCase()),
+      ...rows.map((r) => r.sku.toUpperCase()),
+    ]);
+    const targetCatId = defaultCategoryId || categories[0]?.id || 0;
 
     const uploadedRows: DraftRow[] = [];
     for (let i = 0; i < files.length; i += 1) {
@@ -65,9 +87,10 @@ export function BulkUploadModal({
           localId: `${Date.now()}-${i}-${Math.random()}`,
           url: asset.url,
           public_id: asset.public_id,
+          sku: nextAvailableSku(targetCatId, usedSkus),
           name: cleanFileNameToTitle(file.name) || `Joya ${i + 1}`,
           priceClp: "",
-          categoryId: defaultCategoryId || categories[0]?.id || 0,
+          categoryId: targetCatId,
           material: defaultMaterial,
           description: "",
           generatingAi: false,
@@ -140,9 +163,14 @@ export function BulkUploadModal({
 
     for (const row of rows) {
       const price = parseClpInput(row.priceClp);
-      if (!row.name.trim() || !row.categoryId || price <= 0) {
+      if (
+        row.sku.trim().length < 2 ||
+        !row.name.trim() ||
+        !row.categoryId ||
+        price <= 0
+      ) {
         toast.error(
-          `Revisa nombre, categoría y precio de "${row.name || "una fila"}"`
+          `Revisa SKU, nombre, categoría y precio de "${row.name || "una fila"}"`
         );
         return;
       }
@@ -160,6 +188,7 @@ export function BulkUploadModal({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             category_id: row.categoryId,
+            sku: row.sku.trim().toUpperCase(),
             name: row.name.trim(),
             description: row.description.trim() || null,
             price_clp: parseClpInput(row.priceClp),
@@ -167,6 +196,7 @@ export function BulkUploadModal({
             stock: 1,
             is_available: true,
             is_featured: false,
+            needs_review: false,
             images: [{ url: row.url, public_id: row.public_id, position: 0 }],
           }),
         });
@@ -188,7 +218,7 @@ export function BulkUploadModal({
     if (remainingRows.length > 0) {
       setRows(remainingRows);
       toast.error(
-        `${remainingRows.length} joyas no se pudieron guardar; revisa los datos`
+        `${remainingRows.length} joyas no se pudieron guardar (revisa si hay SKU repetido)`
       );
     } else {
       onClose();
@@ -245,16 +275,16 @@ export function BulkUploadModal({
               </select>
             </div>
 
-            <div className="min-w-[140px] flex-1">
+            <div className="min-w-[160px] flex-1">
               <label className="mb-1 block text-[11px] font-medium">
-                Material base
+                Material / Especificación base
               </label>
               <select
                 value={defaultMaterial}
                 onChange={(e) => setDefaultMaterial(e.target.value)}
                 className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-3 py-2 text-xs outline-none"
               >
-                {MATERIALS.map((m) => (
+                {MATERIAL_PRESETS.map((m) => (
                   <option key={m} value={m}>
                     {m}
                   </option>
@@ -309,11 +339,23 @@ export function BulkUploadModal({
                 <img
                   src={row.url}
                   alt={row.name}
-                  className="h-20 w-20 shrink-0 rounded-2xl bg-yaya-white object-cover"
+                  className="h-20 w-20 shrink-0 rounded-2xl bg-yaya-white object-contain p-1"
                 />
 
                 <div className="flex-1 space-y-2">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <input
+                      type="text"
+                      required
+                      value={row.sku}
+                      onChange={(e) =>
+                        updateRow(row.localId, {
+                          sku: e.target.value.toUpperCase(),
+                        })
+                      }
+                      placeholder="SKU *"
+                      className="rounded-xl border border-yaya-wine/15 bg-yaya-white px-3 py-2 text-xs font-semibold uppercase outline-none"
+                    />
                     <input
                       type="text"
                       required
@@ -321,8 +363,8 @@ export function BulkUploadModal({
                       onChange={(e) =>
                         updateRow(row.localId, { name: e.target.value })
                       }
-                      placeholder="Nombre"
-                      className="rounded-xl border border-yaya-wine/15 bg-yaya-white px-3 py-2 text-xs outline-none sm:col-span-2"
+                      placeholder="Nombre *"
+                      className="col-span-1 rounded-xl border border-yaya-wine/15 bg-yaya-white px-3 py-2 text-xs outline-none sm:col-span-2"
                     />
                     <input
                       type="text"
@@ -334,7 +376,7 @@ export function BulkUploadModal({
                           priceClp: formatClpInput(e.target.value),
                         })
                       }
-                      placeholder="12.990"
+                      placeholder="12.990 *"
                       className="rounded-xl border border-yaya-wine/15 bg-yaya-white px-3 py-2 text-xs tabular-nums outline-none"
                     />
                   </div>
@@ -355,15 +397,19 @@ export function BulkUploadModal({
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="text"
-                      required
+                    <select
                       value={row.material}
                       onChange={(e) =>
                         updateRow(row.localId, { material: e.target.value })
                       }
                       className="rounded-xl border border-yaya-wine/15 bg-yaya-white px-3 py-1.5 text-xs outline-none"
-                    />
+                    >
+                      {MATERIAL_PRESETS.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="flex items-center gap-2">

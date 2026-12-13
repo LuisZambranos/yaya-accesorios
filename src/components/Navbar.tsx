@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { CartNavbarButton } from "@/components/CartNavbarButton";
+import { NavbarSearch } from "@/components/NavbarSearch";
 import { buttonStyles } from "@/components/ui/Button";
 import { WhatsAppIcon } from "@/components/ui/Icons";
-import { buildGeneralWhatsAppUrl } from "@/lib/catalog";
+import { buildGeneralWhatsAppUrl, CatalogProduct } from "@/lib/catalog";
 
 interface NavbarProps {
   whatsappPhone?: string;
   storeName?: string;
+  products?: CatalogProduct[];
 }
 
 const NAV_LINK_CLASS =
@@ -15,6 +17,7 @@ const NAV_LINK_CLASS =
 export function Navbar({
   whatsappPhone = "56912345678",
   storeName = "Accesorios Yaya",
+  products = [],
 }: NavbarProps) {
   const generalWhatsappUrl = buildGeneralWhatsAppUrl(whatsappPhone, storeName);
 
@@ -56,6 +59,7 @@ export function Navbar({
             >
               Esencia
             </Link>
+            {products.length > 0 && <NavbarSearch products={products} />}
             <CartNavbarButton whatsappPhone={whatsappPhone} />
             <a
               href={generalWhatsappUrl}

@@ -15,12 +15,15 @@ function buildCartWhatsAppUrl(
   totalClp: number
 ): string {
   const cleanPhone = phone.replace(/\D+/g, "") || "56912345678";
-  const lines = items.map(
-    (item) =>
-      `• ${item.quantity} × ${item.name} (${item.material}) — ${formatCLP(
-        item.priceClp * item.quantity
-      )}`
-  );
+  const lines = items.map((item) => {
+    const spec = item.measureOrFit
+      ? `${item.material}, ${item.measureOrFit}`
+      : item.material;
+    const skuTag = item.sku ? ` [${item.sku}]` : "";
+    return `• ${item.quantity} × ${item.name}${skuTag} (${spec}) — ${formatCLP(
+      item.priceClp * item.quantity
+    )}`;
+  });
 
   const message = [
     "Hola! Quiero cotizar / pedir estas joyas de Accesorios Yaya:",
@@ -149,6 +152,7 @@ export function CartDrawer() {
                       {item.name}
                     </Link>
                     <p className="text-[11px] text-yaya-muted">
+                      {item.sku ? `${item.sku} · ` : ""}
                       {item.material} · {formatCLP(item.priceClp)} c/u
                     </p>
 

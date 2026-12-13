@@ -4,6 +4,7 @@
 /out/
 /build
 .vercel
+*.tsbuildinfo
 
 # Entorno y secretos
 .env
@@ -26,4 +27,9 @@ Thumbs.db
 *.log
 npm-debug.log*
 
-CATALOGO-ACCESORIOS-BANO-DE-ORO.pdf
+# Archivos pesados / temporales de extracción de catálogos PDF
+*.pdf
+/catalogo/paginas/
+/catalogo/recortes/
+/catalogo/cache_ia/
+/catalogo/estructura_raw.json

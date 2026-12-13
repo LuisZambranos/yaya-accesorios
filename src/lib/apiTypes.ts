@@ -20,14 +20,17 @@ export interface ApiProduct {
   id: number;
   category_id: number;
   category: ApiCategory | null;
+  sku: string;
   name: string;
   slug: string;
   description: string | null;
   price_clp: number;
   material: string;
+  measure_or_fit: string | null;
   stock: number;
   is_available: boolean;
   is_featured: boolean;
+  needs_review: boolean;
   created_at: string;
   updated_at: string;
   images: ApiProductImage[];

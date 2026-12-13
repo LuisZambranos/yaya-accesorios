@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { buttonStyles } from "@/components/ui/Button";
@@ -13,105 +12,128 @@ import { formatCLP } from "@/lib/format";
 interface ProductActionsProps {
   product: CatalogProduct;
   whatsappPhone: string;
-  /** compact: fila única en tarjeta del catálogo · full: página de detalle. */
+  /** compact: botón ancho completo en tarjeta · full: página de detalle. */
   variant?: "compact" | "full";
 }
 
 /**
- * Cantidad (− / +) + Agregar al carrito lateral + acceso directo a WhatsApp.
+ * Botón horizontal "Agregar al carrito" que al presionarse transiciona a
+ * controles (− cantidad +) sincronizados directamente con el carrito.
  */
 export function ProductActions({
   product,
   whatsappPhone,
   variant = "compact",
 }: ProductActionsProps) {
-  const [quantity, setQuantity] = useState(1);
-  const { addItem } = useCart();
+  const { items, addItem, updateQuantity } = useCart();
   const toast = useToast();
   const maxQuantity = Math.max(1, product.stock);
   const isFull = variant === "full";
 
+  const cartItem = items.find((item) => item.id === product.id);
+  const cartQuantity = cartItem?.quantity ?? 0;
+
   if (!product.isAvailable) {
-    if (!isFull) return null;
     return (
       <a
         href={buildProductWhatsAppUrl(whatsappPhone, product)}
         target="_blank"
         rel="noopener noreferrer"
-        className={buttonStyles({ variant: "primary", size: "lg", className: "flex-1 py-4" })}
+        className={buttonStyles({
+          variant: isFull ? "primary" : "surface",
+          size: isFull ? "lg" : "sm",
+          className: isFull ? "w-full py-4" : "w-full",
+        })}
       >
-        <WhatsAppIcon className="h-4 w-4" />
-        <span>Consultar reposición por WhatsApp</span>
+        <WhatsAppIcon className="h-4 w-4 text-yaya-whatsapp" />
+        <span>Consultar disponibilidad</span>
       </a>
     );
   }
 
-  function handleAddToCart() {
-    addItem(product, quantity);
-    toast.success(`${quantity} × ${product.name} agregado al carrito`);
+  function handleAddFirst() {
+    addItem(product, 1);
+    toast.success(`${product.name} agregado al carrito`);
+  }
+
+  function handleStep(next: number) {
+    updateQuantity(product.id, next);
+    if (next === 0) {
+      toast.info(`${product.name} quitado del carrito`);
+    }
   }
 
   if (!isFull) {
-    return (
-      <div className="flex items-center gap-1.5">
+    return cartQuantity === 0 ? (
+      <button
+        key="add"
+        type="button"
+        onClick={handleAddFirst}
+        className={buttonStyles({
+          variant: "primary",
+          size: "sm",
+          className: "yaya-filter-enter w-full py-2",
+        })}
+      >
+        <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+        <span>
+          Agregar<span className="hidden sm:inline"> al carrito</span>
+        </span>
+      </button>
+    ) : (
+      <div key="stepper" className="yaya-filter-enter w-full">
         <QuantityStepper
-          value={quantity}
-          onChange={setQuantity}
+          value={cartQuantity}
+          onChange={handleStep}
+          min={0}
           max={maxQuantity}
           size="sm"
           label={product.name}
+          className="w-full justify-between border border-yaya-wine/15"
         />
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          aria-label={`Agregar ${quantity} × ${product.name} al carrito`}
-          title={`Agregar al carrito (${formatCLP(product.priceClp * quantity)})`}
-          className={buttonStyles({ variant: "icon", size: "icon-sm" })}
-        >
-          <ShoppingBag className="h-3.5 w-3.5" />
-        </button>
-        <a
-          href={buildProductWhatsAppUrl(whatsappPhone, product, quantity)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Pedir ${quantity} × ${product.name} por WhatsApp`}
-          title="Pedir directo por WhatsApp"
-          className={buttonStyles({ variant: "ghost", size: "icon-sm" })}
-        >
-          <WhatsAppIcon className="h-5 w-5 text-yaya-whatsapp" />
-        </a>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <QuantityStepper
-          value={quantity}
-          onChange={setQuantity}
-          max={maxQuantity}
-          label={product.name}
-        />
-
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          className={buttonStyles({
-            variant: "primary",
-            size: "lg",
-            className: "flex-1",
-          })}
-        >
-          <ShoppingBag className="h-4 w-4" />
-          <span>Agregar al carrito</span>
-        </button>
+      <div className="flex flex-wrap items-center gap-2.5">
+        {cartQuantity === 0 ? (
+          <button
+            key="add-full"
+            type="button"
+            onClick={handleAddFirst}
+            className={buttonStyles({
+              variant: "primary",
+              size: "lg",
+              className: "yaya-filter-enter flex-1",
+            })}
+          >
+            <ShoppingBag className="h-4 w-4" />
+            <span>Agregar al carrito</span>
+          </button>
+        ) : (
+          <div key="stepper-full" className="yaya-filter-enter flex-1">
+            <QuantityStepper
+              value={cartQuantity}
+              onChange={handleStep}
+              min={0}
+              max={maxQuantity}
+              label={product.name}
+              className="w-full justify-between border border-yaya-wine/15 py-1.5"
+            />
+          </div>
+        )}
 
         <a
-          href={buildProductWhatsAppUrl(whatsappPhone, product, quantity)}
+          href={buildProductWhatsAppUrl(
+            whatsappPhone,
+            product,
+            Math.max(1, cartQuantity),
+          )}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Pedir ${quantity} × ${product.name} directo por WhatsApp`}
+          aria-label={`Pedir ${product.name} directo por WhatsApp`}
           className={buttonStyles({
             variant: "surface",
             size: "lg",
@@ -123,16 +145,19 @@ export function ProductActions({
       </div>
 
       <p className="text-xs text-yaya-muted">
-        {quantity > 1 && (
+        {cartQuantity > 0 && (
           <>
-            Total:{" "}
+            En carrito:{" "}
             <span className="font-semibold text-yaya-wine">
-              {formatCLP(product.priceClp * quantity)}
+              {cartQuantity} × {formatCLP(product.priceClp)} (
+              {formatCLP(product.priceClp * cartQuantity)})
             </span>
             {" · "}
           </>
         )}
-        {product.stock <= 3 ? `Quedan ${product.stock} disponibles` : "Stock disponible"}
+        {product.stock <= 3
+          ? `Quedan ${product.stock} disponibles`
+          : "Stock disponible"}
       </p>
     </div>
   );

@@ -1,4 +1,9 @@
-import { ApiCategory, ApiProduct, ApiProductListResponse, ApiStoreSettings } from "@/lib/apiTypes";
+import {
+  ApiCategory,
+  ApiProduct,
+  ApiProductListResponse,
+  ApiStoreSettings,
+} from "@/lib/apiTypes";
 import { formatCLP } from "@/lib/format";
 
 export interface CatalogCategory {
@@ -9,6 +14,7 @@ export interface CatalogCategory {
 
 export interface CatalogProduct {
   id: number;
+  sku: string;
   categorySlug: string;
   categoryName: string;
   name: string;
@@ -16,6 +22,7 @@ export interface CatalogProduct {
   description: string | null;
   priceClp: number;
   material: string;
+  measureOrFit: string | null;
   stock: number;
   isAvailable: boolean;
   isFeatured: boolean;
@@ -60,6 +67,7 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
 
   return {
     id: item.id,
+    sku: item.sku,
     categorySlug: item.category?.slug ?? "otros",
     categoryName: item.category?.name ?? "Joyas",
     name: item.name,
@@ -67,6 +75,7 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
     description: item.description,
     priceClp: item.price_clp,
     material: item.material,
+    measureOrFit: item.measure_or_fit,
     stock: item.stock,
     isAvailable: item.is_available,
     isFeatured: item.is_featured,
@@ -106,7 +115,7 @@ export async function fetchStoreData(): Promise<{
   const [settings, apiCategories, apiProducts] = await Promise.all([
     fetchStoreConfig(),
     safeFetchJson<ApiCategory[]>(`${base}/api/v1/categories`),
-    safeFetchJson<ApiProductListResponse>(`${base}/api/v1/products?page_size=100`),
+    safeFetchJson<ApiProductListResponse>(`${base}/api/v1/products?page_size=600`),
   ]);
 
   return {
@@ -126,13 +135,17 @@ export async function fetchProductDetail(slug: string): Promise<{
   related: CatalogProduct[];
 }> {
   const base = getApiBaseUrl();
-  const [settings, apiProduct, apiList] = await Promise.all([
+  const [settings, apiProduct] = await Promise.all([
     fetchStoreConfig(),
     safeFetchJson<ApiProduct>(`${base}/api/v1/products/${encodeURIComponent(slug)}`),
-    safeFetchJson<ApiProductListResponse>(`${base}/api/v1/products?page_size=8`),
   ]);
 
   const product = apiProduct ? mapApiProduct(apiProduct) : null;
+  const catParam = product ? `&category=${encodeURIComponent(product.categorySlug)}` : "";
+  const apiList = await safeFetchJson<ApiProductListResponse>(
+    `${base}/api/v1/products?page_size=8${catParam}`
+  );
+
   const related = (apiList?.items ?? [])
     .filter((item) => item.slug !== slug)
     .slice(0, 4)
@@ -149,15 +162,18 @@ export function buildGeneralWhatsAppUrl(phone: string, storeName = "Accesorios Y
 
 export function buildProductWhatsAppUrl(
   phone: string,
-  product: Pick<CatalogProduct, "name" | "priceClp" | "material">,
+  product: Pick<CatalogProduct, "sku" | "name" | "priceClp" | "material" | "measureOrFit">,
   quantity = 1
 ): string {
   const cleanPhone = phone.replace(/\D+/g, "") || DEFAULT_STORE_CONFIG.whatsappPhone;
   const unit = formatCLP(product.priceClp);
+  const spec = product.measureOrFit
+    ? `${product.material}, ${product.measureOrFit}`
+    : product.material;
   const text =
     quantity > 1
-      ? `Hola! Quiero ${quantity} unidades de "${product.name}" (${product.material}, ${unit} c/u, total ${formatCLP(product.priceClp * quantity)}) que vi en Accesorios Yaya. ¿Están disponibles?`
-      : `Hola! Me interesa "${product.name}" (${product.material}, ${unit}) que vi en Accesorios Yaya. ¿Está disponible?`;
+      ? `Hola! Quiero ${quantity} unidades de "${product.name}" [${product.sku}] (${spec}, ${unit} c/u, total ${formatCLP(product.priceClp * quantity)}) de Accesorios Yaya. ¿Están disponibles?`
+      : `Hola! Me interesa "${product.name}" [${product.sku}] (${spec}, ${unit}) que vi en Accesorios Yaya. ¿Está disponible?`;
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
 }

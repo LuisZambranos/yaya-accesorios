@@ -114,7 +114,7 @@ export function HeroSection({ products, whatsappPhone }: HeroSectionProps) {
                   key={product.id}
                   href={`/producto/${product.slug}`}
                   aria-label={`${product.name} — ${formatCLP(product.priceClp)}`}
-                  className={`group relative block overflow-hidden bg-yaya-surface ${TILE_CLASSES[index]}`}
+                  className={`group relative block overflow-hidden border border-yaya-wine/5 bg-yaya-white ${TILE_CLASSES[index]}`}
                 >
                   <Image
                     src={product.image}
@@ -126,7 +126,7 @@ export function HeroSection({ products, whatsappPhone }: HeroSectionProps) {
                         ? "(max-width: 768px) 70vw, 32vw"
                         : "(max-width: 768px) 30vw, 16vw"
                     }
-                    className="yaya-image-zoom object-cover"
+                    className="yaya-image-zoom object-contain p-3"
                   />
 
                   {index === 0 ? (
@@ -179,13 +179,13 @@ export function HeroSection({ products, whatsappPhone }: HeroSectionProps) {
                 href={`/producto/${product.slug}`}
                 className="yaya-glass-card group flex min-w-[220px] snap-start items-center gap-3 rounded-3xl p-2.5 pr-3 md:min-w-0"
               >
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-yaya-surface lg:h-16 lg:w-16">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-yaya-white lg:h-16 lg:w-16">
                   <Image
                     src={product.image}
                     alt={product.name}
                     fill
                     sizes="64px"
-                    className="yaya-image-zoom object-cover"
+                    className="yaya-image-zoom object-contain p-1"
                   />
                 </div>
                 <div className="min-w-0 flex-1">

@@ -16,6 +16,7 @@ export default async function HomePage() {
       <Navbar
         whatsappPhone={settings.whatsappPhone}
         storeName={settings.storeName}
+        products={products}
       />
       <main>
         <HeroSection
