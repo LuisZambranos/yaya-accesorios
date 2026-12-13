@@ -5,8 +5,8 @@ import { HeroSection } from "@/components/HeroSection";
 import { Navbar } from "@/components/Navbar";
 import { fetchStoreData } from "@/lib/catalog";
 
-// ISR: se actualiza cada 60s o de inmediato al guardar cambios desde /admin
-export const revalidate = 60;
+// Render dinámico en servidor para no congelar un catálogo vacío durante el build
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const { settings, categories, products } = await fetchStoreData();

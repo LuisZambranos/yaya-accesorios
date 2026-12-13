@@ -43,18 +43,29 @@ const DEFAULT_STORE_CONFIG: StoreConfig = {
   contactEmail: null,
 };
 
+function normalizeBaseUrl(raw: string): string {
+  const cleaned = raw.trim().replace(/\/$/, "");
+  if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+    return cleaned;
+  }
+  return `https://${cleaned}`;
+}
+
 function getApiBaseUrl(): string {
   if (process.env.API_BASE_URL) {
-    return process.env.API_BASE_URL.replace(/\/$/, "");
+    return normalizeBaseUrl(process.env.API_BASE_URL);
   }
   if (process.env.NODE_ENV === "development") {
     return "http://127.0.0.1:8000";
   }
   if (process.env.FRONTEND_URL) {
-    return process.env.FRONTEND_URL.replace(/\/$/, "");
+    return normalizeBaseUrl(process.env.FRONTEND_URL);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return normalizeBaseUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL);
   }
   if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
+    return normalizeBaseUrl(process.env.VERCEL_URL);
   }
   return "http://127.0.0.1:8000";
 }
@@ -88,9 +99,13 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
 async function safeFetchJson<T>(url: string): Promise<T | null> {
   try {
     const res = await fetch(url, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[catalog] HTTP ${res.status} al consultar ${url}`);
+      return null;
+    }
     return (await res.json()) as T;
-  } catch {
+  } catch (err) {
+    console.error(`[catalog] Error de red al consultar ${url}:`, err);
     return null;
   }
 }
