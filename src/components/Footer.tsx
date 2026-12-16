@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { HealthStatusPill } from "@/components/HealthStatusPill";
 
 interface FooterProps {
   storeName?: string;
@@ -38,8 +37,7 @@ export function Footer({
         </div>
 
         <div className="flex flex-col items-center gap-3 md:items-end">
-          <HealthStatusPill />
-          <div className="flex items-center gap-3 text-[11px] text-yaya-muted/80">
+          <div className="flex items-center gap-3 text-xs text-yaya-muted/85">
             <span>Precios en CLP</span>
             <span>·</span>
             <Link

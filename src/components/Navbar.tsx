@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CartNavbarButton } from "@/components/CartNavbarButton";
+import { NavbarAuthButton } from "@/components/NavbarAuthButton";
 import { NavbarSearch } from "@/components/NavbarSearch";
 import { buttonStyles } from "@/components/ui/Button";
 import { WhatsAppIcon } from "@/components/ui/Icons";
@@ -60,6 +61,7 @@ export function Navbar({
               Esencia
             </Link>
             {products.length > 0 && <NavbarSearch products={products} />}
+            <NavbarAuthButton />
             <CartNavbarButton whatsappPhone={whatsappPhone} />
             <a
               href={generalWhatsappUrl}

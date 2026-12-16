@@ -1,22 +1,19 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
   CheckCheck,
-  ExternalLink,
   Images,
-  LogOut,
   Pencil,
   Plus,
   Search,
-  Settings,
   Sparkles,
   Trash2,
-  X,
 } from "lucide-react";
+import { AdminOverview } from "@/components/admin/AdminOverview";
+import { AdminShell, AdminTab } from "@/components/admin/AdminShell";
 import { BulkUploadModal } from "@/components/admin/BulkUploadModal";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
 import { Badge } from "@/components/ui/Badge";
@@ -71,8 +68,10 @@ export function AdminDashboard() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [creatingCategories, setCreatingCategories] = useState(false);
 
+  // Pestaña activa del dashboard (overview por defecto al entrar)
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+
   // Configuración editable de la tienda (WhatsApp, correo, nombre)
-  const [showSettings, setShowSettings] = useState(false);
   const [storeName, setStoreName] = useState("Accesorios Yaya");
   const [whatsappPhone, setWhatsappPhone] = useState("56912345678");
   const [contactEmail, setContactEmail] = useState("");
@@ -377,189 +376,229 @@ export function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-yaya-bg pb-24 text-yaya-wine">
-      <header className="sticky top-0 z-30 border-b border-yaya-wine/10 bg-yaya-bg/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 md:px-6">
-          <div>
-            <span className="font-serif text-2xl font-semibold italic">
-              Yaya<span className="text-yaya-accent">.</span>{" "}
-              <span className="font-sans text-xs font-medium not-italic text-yaya-muted">
-                Admin
-              </span>
-            </span>
-            {user && (
-              <p className="text-[11px] text-yaya-muted">{user.email}</p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsSavedMsg(null);
-                setShowSettings((prev) => !prev);
-              }}
-              aria-label="Configuración de la tienda"
-              className={buttonStyles({
-                variant: showSettings ? "primary" : "surface",
-                size: "sm",
-              })}
-            >
-              <Settings className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Configuración</span>
-            </button>
-            <Link
-              href="/"
-              className={buttonStyles({ variant: "surface", size: "sm" })}
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Ver tienda</span>
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Cerrar sesión"
-              className={buttonStyles({ variant: "surface", size: "icon-sm" })}
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+    <AdminShell
+      activeTab={activeTab}
+      onTabChange={(tab) => {
+        setSettingsSavedMsg(null);
+        setActiveTab(tab);
+      }}
+      user={user}
+      pendingCount={reviewCounts.pending}
+      onLogout={handleLogout}
+    >
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-2xl bg-yaya-accent/10 px-4 py-3 text-xs font-medium text-yaya-accent"
+        >
+          {actionError}
         </div>
-      </header>
+      )}
 
-      <main className="mx-auto max-w-4xl space-y-5 px-4 pt-6 md:px-6">
-        {actionError && (
-          <div
-            role="alert"
-            className="rounded-2xl bg-yaya-accent/10 px-4 py-3 text-xs font-medium text-yaya-accent"
-          >
-            {actionError}
-          </div>
-        )}
+      {activeTab === "overview" && (
+        <AdminOverview
+          products={products}
+          categories={categories}
+          onNavigate={setActiveTab}
+          onOpenNewProduct={() => {
+            setEditingProduct(null);
+            setModalOpen(true);
+          }}
+          onOpenBulkUpload={() => setBulkOpen(true)}
+          onOpenPendingReview={() => {
+            setReviewFilter("pending");
+            setVisibleLimit(ADMIN_PAGE_STEP);
+            setActiveTab("inventory");
+          }}
+        />
+      )}
 
-        {/* Panel desplegable de Configuración (WhatsApp, correo, nombre) */}
-        {showSettings && (
-          <section className="rounded-3xl bg-yaya-surface p-5 sm:p-6">
-            <h2 className="font-serif text-2xl font-medium">
-              Configuración de la tienda
-            </h2>
-            <p className="mt-1 text-xs text-yaya-muted">
-              Define el número de WhatsApp y correo donde llegarán las consultas de tus clientas.
-            </p>
+      {/* Pestaña Configuración */}
+      {activeTab === "settings" && (
+        <section className="rounded-3xl border border-yaya-wine/10 bg-yaya-white p-5 shadow-sm sm:p-6">
+          <h1 className="font-serif text-3xl font-medium">
+            Configuración de la tienda
+          </h1>
+          <p className="mt-1 text-xs text-yaya-muted">
+            Define el número de WhatsApp y correo donde llegarán las consultas de tus clientas.
+          </p>
 
-            <form onSubmit={handleSaveSettings} className="mt-4 space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="cfg-whatsapp"
-                    className="mb-1 block text-xs font-medium"
-                  >
-                    WhatsApp de pedidos (código país + número)
-                  </label>
-                  <input
-                    id="cfg-whatsapp"
-                    type="tel"
-                    required
-                    value={whatsappPhone}
-                    onChange={(e) => setWhatsappPhone(e.target.value)}
-                    placeholder="56912345678"
-                    className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="cfg-email"
-                    className="mb-1 block text-xs font-medium"
-                  >
-                    Correo de contacto (opcional)
-                  </label>
-                  <input
-                    id="cfg-email"
-                    type="email"
-                    value={contactEmail}
-                    onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="contacto@yaya.cl"
-                    className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
-                  />
-                </div>
-              </div>
-
+          <form onSubmit={handleSaveSettings} className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label
-                  htmlFor="cfg-name"
+                  htmlFor="cfg-whatsapp"
                   className="mb-1 block text-xs font-medium"
                 >
-                  Nombre de la tienda
+                  WhatsApp de pedidos (código país + número)
                 </label>
                 <input
-                  id="cfg-name"
-                  type="text"
+                  id="cfg-whatsapp"
+                  type="tel"
                   required
-                  value={storeName}
-                  onChange={(e) => setStoreName(e.target.value)}
+                  value={whatsappPhone}
+                  onChange={(e) => setWhatsappPhone(e.target.value)}
+                  placeholder="56912345678"
                   className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
                 />
               </div>
 
-              {settingsSavedMsg && (
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-yaya-wine">
-                  <Check className="h-3.5 w-3.5 text-yaya-success" />
-                  <span>{settingsSavedMsg}</span>
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSettings(false)}
-                  className={buttonStyles({ variant: "surface", size: "sm" })}
+              <div>
+                <label
+                  htmlFor="cfg-email"
+                  className="mb-1 block text-xs font-medium"
                 >
-                  Cerrar
-                </button>
+                  Correo de contacto (opcional)
+                </label>
+                <input
+                  id="cfg-email"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="contacto@yaya.cl"
+                  className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="cfg-name"
+                className="mb-1 block text-xs font-medium"
+              >
+                Nombre de la tienda
+              </label>
+              <input
+                id="cfg-name"
+                type="text"
+                required
+                value={storeName}
+                onChange={(e) => setStoreName(e.target.value)}
+                className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
+              />
+            </div>
+
+            {settingsSavedMsg && (
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-yaya-wine">
+                <Check className="h-3.5 w-3.5 text-yaya-success" />
+                <span>{settingsSavedMsg}</span>
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className={buttonStyles({ variant: "primary", size: "md" })}
+              >
+                {savingSettings ? "Guardando…" : "Guardar configuración"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* Pestaña Categorías */}
+      {activeTab === "categories" && (
+        <section className="space-y-4">
+          <div>
+            <h1 className="font-serif text-3xl font-medium">Categorías</h1>
+            <p className="mt-1 text-xs text-yaya-muted">
+              Organiza cómo se agrupan tus joyas en la vitrina principal.
+            </p>
+          </div>
+
+          {categories.length === 0 ? (
+            <div className="rounded-3xl border border-yaya-wine/10 bg-yaya-white p-6 shadow-sm">
+              <div className="flex items-center gap-2 text-xs font-medium text-yaya-gold">
+                <Sparkles className="h-4 w-4" />
+                <span>Primer paso</span>
+              </div>
+              <h2 className="mt-1 font-serif text-2xl font-medium">
+                Crea tus categorías iniciales
+              </h2>
+              <p className="mt-1 text-xs text-yaya-muted">
+                Antes de subir tu primera joya, crea Aros, Collares, Pulseras y Anillos con un toque.
+              </p>
+              <button
+                type="button"
+                disabled={creatingCategories}
+                onClick={handleSeedDefaultCategories}
+                className={buttonStyles({
+                  variant: "primary",
+                  size: "md",
+                  className: "mt-4",
+                })}
+              >
+                {creatingCategories
+                  ? "Creando categorías…"
+                  : "Crear Aros, Collares, Pulseras y Anillos"}
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-yaya-wine/10 bg-yaya-white p-5 shadow-sm space-y-4">
+              <form onSubmit={handleCreateCategory} className="flex gap-2">
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="Nombre de nueva categoría…"
+                  className="flex-1 rounded-full border border-yaya-wine/15 bg-yaya-bg px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
+                />
                 <button
                   type="submit"
-                  disabled={savingSettings}
-                  className={buttonStyles({ variant: "primary", size: "sm" })}
+                  className={buttonStyles({ variant: "primary", size: "md" })}
                 >
-                  {savingSettings ? "Guardando…" : "Guardar configuración"}
+                  <Plus className="h-4 w-4" />
+                  <span>Agregar</span>
                 </button>
-              </div>
-            </form>
-          </section>
-        )}
+              </form>
 
-        {/* Categorías (clic para filtrar + botón × para eliminar vacías) */}
-        {categories.length === 0 ? (
-          <section className="rounded-3xl bg-yaya-surface p-5">
-            <div className="flex items-center gap-2 text-xs font-medium text-yaya-gold">
-              <Sparkles className="h-4 w-4" />
-              <span>Primer paso</span>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {categories.map((cat) => {
+                  const count = products.filter((p) => p.category_id === cat.id).length;
+                  return (
+                    <div
+                      key={cat.id}
+                      className="flex items-center justify-between rounded-2xl bg-yaya-surface/75 px-4 py-3"
+                    >
+                      <div>
+                        <p className="text-sm font-medium">{cat.name}</p>
+                        <p className="text-[11px] text-yaya-muted">
+                          {count} {count === 1 ? "joya" : "joyas"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(cat)}
+                        aria-label={`Eliminar categoría ${cat.name}`}
+                        className={buttonStyles({ variant: "icon", size: "icon-sm" })}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-yaya-accent" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <h2 className="mt-1 font-serif text-2xl font-medium">
-              Crea tus categorías iniciales
-            </h2>
-            <p className="mt-1 text-xs text-yaya-muted">
-              Antes de subir tu primera joya, crea Aros, Collares, Pulseras y Anillos con un toque.
-            </p>
-            <button
-              type="button"
-              disabled={creatingCategories}
-              onClick={handleSeedDefaultCategories}
-              className={buttonStyles({
-                variant: "primary",
-                size: "md",
-                className: "mt-4",
-              })}
-            >
-              {creatingCategories
-                ? "Creando categorías…"
-                : "Crear Aros, Collares, Pulseras y Anillos"}
-            </button>
-          </section>
-        ) : (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-yaya-surface px-4 py-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+          )}
+        </section>
+      )}
+
+      {/* Pestaña Inventario */}
+      {activeTab === "inventory" && (
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="font-serif text-3xl font-medium">Inventario</h1>
+              <p className="mt-1 text-xs text-yaya-muted">
+                Edita stock, precios o fotos de tus {products.length} joyas.
+              </p>
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-3xl bg-yaya-surface px-4 py-3">
               <button
                 type="button"
                 onClick={() => {
@@ -577,52 +616,25 @@ export function AdminDashboard() {
               {categories.map((cat) => {
                 const isSelected = selectedCategoryId === cat.id;
                 return (
-                  <span
+                  <button
                     key={cat.id}
-                    className={`inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1.5 text-[11px] font-medium transition-colors ${
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategoryId(isSelected ? 0 : cat.id);
+                      setVisibleLimit(ADMIN_PAGE_STEP);
+                    }}
+                    className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
                       isSelected
                         ? "bg-yaya-wine text-yaya-white"
                         : "bg-yaya-white text-yaya-wine"
                     }`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedCategoryId(isSelected ? 0 : cat.id);
-                        setVisibleLimit(ADMIN_PAGE_STEP);
-                      }}
-                    >
-                      {cat.name}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCategory(cat)}
-                      aria-label={`Eliminar categoría ${cat.name}`}
-                      className="rounded-full p-0.5 opacity-70 transition-opacity hover:opacity-100"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
+                    {cat.name}
+                  </button>
                 );
               })}
             </div>
-            <form onSubmit={handleCreateCategory} className="flex items-center gap-1.5">
-              <input
-                type="text"
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                placeholder="Nueva categoría…"
-                className="w-36 rounded-full border border-yaya-wine/15 bg-yaya-white px-3 py-1.5 text-xs outline-none focus:border-yaya-wine"
-              />
-              <button
-                type="submit"
-                className={buttonStyles({ variant: "primary", size: "sm" })}
-              >
-                +
-              </button>
-            </form>
-          </section>
-        )}
+          )}
 
         {/* Filtro rápido de estado de revisión (carga inicial vs revisados) */}
         {products.length > 0 && (
@@ -864,7 +876,8 @@ export function AdminDashboard() {
             )}
           </>
         )}
-      </main>
+        </section>
+      )}
 
       {modalOpen && (
         <ProductFormModal
@@ -915,6 +928,6 @@ export function AdminDashboard() {
           }
         }}
       />
-    </div>
+    </AdminShell>
   );
 }

@@ -199,6 +199,11 @@
   .yaya-filter-enter {
     animation: yaya-fade-up var(--duration-base) var(--ease-editorial) both;
   }
+
+  /* Menú nativo móvil de abajo hacia arriba (Bottom Sheet) */
+  .yaya-sheet-up {
+    animation: yaya-sheet-up var(--duration-base) var(--ease-editorial) both;
+  }
 }
 
 @layer utilities {
@@ -226,6 +231,17 @@
   }
 }
 
+@keyframes yaya-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Accesibilidad: respeta la preferencia del sistema para reducir movimiento */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -234,7 +250,8 @@
 
   .yaya-reveal,
   .yaya-reveal-visible,
-  .yaya-filter-enter {
+  .yaya-filter-enter,
+  .yaya-sheet-up {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
