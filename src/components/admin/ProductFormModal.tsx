@@ -4,7 +4,8 @@ import { ChangeEvent, FormEvent, useState } from "react";
 import { Camera, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { buttonStyles } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { ApiCategory, ApiProduct } from "@/lib/apiTypes";
+import { apiFetch } from "@/lib/apiClient";
+import { ApiCategory, ApiProduct, AvailabilityMode } from "@/lib/apiTypes";
 import {
   CATEGORY_SKU_PREFIX,
   MATERIAL_PRESETS,
@@ -67,11 +68,27 @@ export function ProductFormModal({
   const [stock, setStock] = useState(
     initialProduct ? String(initialProduct.stock) : "1"
   );
+  const [availabilityMode, setAvailabilityMode] = useState<AvailabilityMode>(
+    initialProduct?.availability_mode ??
+      (initialProduct?.is_available === false ? "out_of_stock" : "in_stock")
+  );
+  const [leadTimeNote, setLeadTimeNote] = useState(
+    initialProduct?.lead_time_note ?? ""
+  );
+  const [supplierName, setSupplierName] = useState(
+    initialProduct?.supplier_name ?? ""
+  );
+  const [supplierSku, setSupplierSku] = useState(
+    initialProduct?.supplier_sku ?? ""
+  );
+  const [supplierUrl, setSupplierUrl] = useState(
+    initialProduct?.supplier_url ?? ""
+  );
+  const [supplierNote, setSupplierNote] = useState(
+    initialProduct?.supplier_note ?? ""
+  );
   const [description, setDescription] = useState(
     initialProduct?.description ?? ""
-  );
-  const [isAvailable, setIsAvailable] = useState(
-    initialProduct?.is_available ?? true
   );
   const [isFeatured, setIsFeatured] = useState(
     initialProduct?.is_featured ?? false
@@ -160,7 +177,7 @@ export function ProductFormModal({
 
     const cleanedSku = sku.trim().toUpperCase();
     const parsedPrice = parseClpInput(priceClp);
-    const parsedStock = Math.max(0, Math.round(Number(stock || "1")));
+    const parsedStock = Math.max(0, Math.round(Number(stock || "0")));
 
     if (cleanedSku.length < 2) {
       setError("El código SKU es obligatorio (ej. CO195, PU010, AR050).");
@@ -172,6 +189,12 @@ export function ProductFormModal({
     }
     if (parsedPrice <= 0) {
       setError("Ingresa un precio válido en CLP (mayor a 0).");
+      return;
+    }
+    if (availabilityMode === "in_stock" && parsedStock <= 0) {
+      setError(
+        "Si está 'En stock físico', ingresa al menos 1 unidad (o cámbialo a 'Bajo pedido')."
+      );
       return;
     }
 
@@ -186,7 +209,13 @@ export function ProductFormModal({
         material: material.trim(),
         measure_or_fit: measureOrFit.trim() || null,
         stock: parsedStock,
-        is_available: isAvailable,
+        availability_mode: availabilityMode,
+        lead_time_note: leadTimeNote.trim() || null,
+        supplier_name: supplierName.trim() || null,
+        supplier_sku: supplierSku.trim() || null,
+        supplier_url: supplierUrl.trim() || null,
+        supplier_note: supplierNote.trim() || null,
+        is_available: availabilityMode !== "out_of_stock",
         is_featured: isFeatured,
         needs_review: needsReview,
         images: images.map((img, idx) => ({
@@ -201,9 +230,8 @@ export function ProductFormModal({
         : "/api/v1/products";
       const method = isEditing ? "PATCH" : "POST";
 
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -524,18 +552,137 @@ export function ProductFormModal({
             />
           </div>
 
+          {/* Modo de disponibilidad (En stock / Bajo pedido / Agotado) */}
+          <div className="space-y-3 rounded-3xl bg-yaya-surface/70 p-4">
+            <span className="block text-xs font-semibold text-yaya-wine">
+              Disponibilidad e Inventario
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "in_stock", label: "En stock" },
+                  { id: "on_demand", label: "Bajo pedido" },
+                  { id: "out_of_stock", label: "Agotado" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAvailabilityMode(opt.id)}
+                  className={`yaya-transition rounded-2xl px-2.5 py-2 text-xs font-semibold ${
+                    availabilityMode === opt.id
+                      ? "bg-yaya-wine text-yaya-white shadow-sm"
+                      : "bg-yaya-white text-yaya-wine hover:bg-yaya-white/80"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {availabilityMode === "on_demand" && (
+              <div>
+                <label
+                  htmlFor="prod-lead-time"
+                  className="mb-1 block text-[11px] font-medium text-yaya-wine"
+                >
+                  Nota de plazo para el cliente (opcional)
+                </label>
+                <input
+                  id="prod-lead-time"
+                  type="text"
+                  maxLength={120}
+                  value={leadTimeNote}
+                  onChange={(e) => setLeadTimeNote(e.target.value)}
+                  placeholder="Ej. Confirmación con proveedor · entrega en 2-4 días"
+                  className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-3.5 py-2 text-xs outline-none focus:border-yaya-wine"
+                />
+              </div>
+            )}
+
+            <div className="space-y-2.5 border-t border-yaya-wine/10 pt-3">
+              <span className="block text-[11px] font-semibold text-yaya-muted">
+                Datos del proveedor (solo visibles en Admin)
+              </span>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="prod-supplier-name"
+                    className="mb-1 block text-[11px] font-medium text-yaya-wine"
+                  >
+                    Nombre proveedor
+                  </label>
+                  <input
+                    id="prod-supplier-name"
+                    type="text"
+                    maxLength={120}
+                    value={supplierName}
+                    onChange={(e) => setSupplierName(e.target.value)}
+                    placeholder="Ej. Joyería Mayorista"
+                    className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-3.5 py-2 text-xs outline-none focus:border-yaya-wine"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="prod-supplier-sku"
+                    className="mb-1 block text-[11px] font-medium text-yaya-wine"
+                  >
+                    SKU en proveedor
+                  </label>
+                  <input
+                    id="prod-supplier-sku"
+                    type="text"
+                    maxLength={80}
+                    value={supplierSku}
+                    onChange={(e) => setSupplierSku(e.target.value)}
+                    placeholder="Ej. JOY-104"
+                    className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-3.5 py-2 text-xs outline-none focus:border-yaya-wine"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prod-supplier-url"
+                  className="mb-1 block text-[11px] font-medium text-yaya-wine"
+                >
+                  Link tienda proveedor (opcional)
+                </label>
+                <input
+                  id="prod-supplier-url"
+                  type="url"
+                  maxLength={500}
+                  value={supplierUrl}
+                  onChange={(e) => setSupplierUrl(e.target.value)}
+                  placeholder="https://tiendaproveedor.cl"
+                  className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-3.5 py-2 text-xs outline-none focus:border-yaya-wine"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prod-supplier-note"
+                  className="mb-1 block text-[11px] font-medium text-yaya-muted"
+                >
+                  Nota adicional (opcional)
+                </label>
+                <input
+                  id="prod-supplier-note"
+                  type="text"
+                  maxLength={500}
+                  value={supplierNote}
+                  onChange={(e) => setSupplierNote(e.target.value)}
+                  placeholder="Ej. Precio ref. $6.500 · Preguntar por Camila"
+                  className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-3.5 py-2 text-xs outline-none focus:border-yaya-wine"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Switches rápidos */}
           <div className="flex flex-wrap gap-4 pt-1">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
-              <input
-                type="checkbox"
-                checked={isAvailable}
-                onChange={(e) => setIsAvailable(e.target.checked)}
-                className="h-4 w-4 accent-yaya-wine"
-              />
-              <span>Disponible para la venta</span>
-            </label>
-
             <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
               <input
                 type="checkbox"

@@ -16,6 +16,8 @@ export interface ApiProductImage {
   position: number;
 }
 
+export type AvailabilityMode = "in_stock" | "on_demand" | "out_of_stock";
+
 export interface ApiProduct {
   id: number;
   category_id: number;
@@ -28,6 +30,12 @@ export interface ApiProduct {
   material: string;
   measure_or_fit: string | null;
   stock: number;
+  availability_mode: AvailabilityMode;
+  lead_time_note: string | null;
+  supplier_name?: string | null;
+  supplier_sku?: string | null;
+  supplier_url?: string | null;
+  supplier_note?: string | null;
   is_available: boolean;
   is_featured: boolean;
   needs_review: boolean;

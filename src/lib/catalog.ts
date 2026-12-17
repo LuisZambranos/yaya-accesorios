@@ -3,6 +3,7 @@ import {
   ApiProduct,
   ApiProductListResponse,
   ApiStoreSettings,
+  AvailabilityMode,
 } from "@/lib/apiTypes";
 import { formatCLP } from "@/lib/format";
 
@@ -24,6 +25,8 @@ export interface CatalogProduct {
   material: string;
   measureOrFit: string | null;
   stock: number;
+  availabilityMode: AvailabilityMode;
+  leadTimeNote: string | null;
   isAvailable: boolean;
   isFeatured: boolean;
   isNew: boolean;
@@ -96,6 +99,8 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
     material: item.material,
     measureOrFit: item.measure_or_fit,
     stock: item.stock,
+    availabilityMode: item.availability_mode ?? (item.is_available ? "in_stock" : "out_of_stock"),
+    leadTimeNote: item.lead_time_note ?? null,
     isAvailable: item.is_available,
     isFeatured: item.is_featured,
     isNew,

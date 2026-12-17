@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-type BadgeVariant = "accent" | "muted" | "surface" | "white";
+type BadgeVariant = "accent" | "muted" | "surface" | "white" | "gold";
 
 interface BadgeProps {
   children: ReactNode;
@@ -13,6 +13,7 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   muted: "bg-yaya-white/90 text-yaya-muted",
   surface: "bg-yaya-surface text-yaya-wine",
   white: "bg-yaya-white/90 text-yaya-wine backdrop-blur-sm",
+  gold: "border border-yaya-gold/40 bg-yaya-gold/15 text-yaya-wine",
 };
 
 /**

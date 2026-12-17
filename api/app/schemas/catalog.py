@@ -1,8 +1,11 @@
 """Esquemas Pydantic v2 para categorías, productos e imágenes."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+AvailabilityMode = Literal["in_stock", "on_demand", "out_of_stock"]
 
 
 class CategoryBase(BaseModel):
@@ -55,6 +58,12 @@ class ProductCreate(BaseModel):
     material: str = Field(min_length=2, max_length=100)
     measure_or_fit: str | None = Field(default=None, max_length=80)
     stock: int = Field(default=1, ge=0)
+    availability_mode: AvailabilityMode = "in_stock"
+    lead_time_note: str | None = Field(default=None, max_length=120)
+    supplier_name: str | None = Field(default=None, max_length=120)
+    supplier_sku: str | None = Field(default=None, max_length=80)
+    supplier_url: str | None = Field(default=None, max_length=500)
+    supplier_note: str | None = Field(default=None, max_length=1000)
     is_available: bool = True
     is_featured: bool = False
     needs_review: bool = False
@@ -71,6 +80,12 @@ class ProductUpdate(BaseModel):
     material: str | None = Field(default=None, min_length=2, max_length=100)
     measure_or_fit: str | None = Field(default=None, max_length=80)
     stock: int | None = Field(default=None, ge=0)
+    availability_mode: AvailabilityMode | None = None
+    lead_time_note: str | None = Field(default=None, max_length=120)
+    supplier_name: str | None = Field(default=None, max_length=120)
+    supplier_sku: str | None = Field(default=None, max_length=80)
+    supplier_url: str | None = Field(default=None, max_length=500)
+    supplier_note: str | None = Field(default=None, max_length=1000)
     is_available: bool | None = None
     is_featured: bool | None = None
     needs_review: bool | None = None
@@ -97,6 +112,8 @@ class ProductOut(BaseModel):
     material: str
     measure_or_fit: str | None = None
     stock: int
+    availability_mode: AvailabilityMode = "in_stock"
+    lead_time_note: str | None = None
     is_available: bool
     is_featured: bool
     needs_review: bool
@@ -107,8 +124,23 @@ class ProductOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ProductAdminOut(ProductOut):
+    supplier_name: str | None = None
+    supplier_sku: str | None = None
+    supplier_url: str | None = None
+    supplier_note: str | None = None
+
+
 class ProductListResponse(BaseModel):
     items: list[ProductOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+class ProductAdminListResponse(BaseModel):
+    items: list[ProductAdminOut]
     total: int
     page: int
     page_size: int

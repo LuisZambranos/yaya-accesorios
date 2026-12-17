@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { CartDrawer } from "@/components/CartDrawer";
+import { AvailabilityMode } from "@/lib/apiTypes";
 import { CatalogProduct } from "@/lib/catalog";
 
 export interface CartItem {
@@ -22,6 +23,7 @@ export interface CartItem {
   priceClp: number;
   image: string;
   stock: number;
+  availabilityMode?: AvailabilityMode;
   quantity: number;
 }
 
@@ -78,13 +80,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const addItem = useCallback((product: CatalogProduct, quantity = 1) => {
-    const maxStock = Math.max(1, product.stock);
+    const isOnDemand = product.availabilityMode === "on_demand";
+    const maxStock = isOnDemand ? 10 : Math.max(1, product.stock);
     setItems((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
         const nextQty = Math.min(maxStock, existing.quantity + quantity);
         return prev.map((item) =>
-          item.id === product.id ? { ...item, quantity: nextQty } : item
+          item.id === product.id
+            ? { ...item, stock: maxStock, availabilityMode: product.availabilityMode, quantity: nextQty }
+            : item
         );
       }
       return [
@@ -99,6 +104,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           priceClp: product.priceClp,
           image: product.image,
           stock: maxStock,
+          availabilityMode: product.availabilityMode,
           quantity: Math.min(maxStock, Math.max(1, quantity)),
         },
       ];

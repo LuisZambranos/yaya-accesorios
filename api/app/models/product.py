@@ -30,6 +30,14 @@ class Product(Base):
     material: Mapped[str] = mapped_column(String(100), nullable=False)
     measure_or_fit: Mapped[str | None] = mapped_column(String(80), nullable=True)
     stock: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    availability_mode: Mapped[str] = mapped_column(
+        String(24), default="in_stock", server_default="in_stock", index=True, nullable=False
+    )
+    lead_time_note: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    supplier_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    supplier_sku: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    supplier_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    supplier_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_available: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )

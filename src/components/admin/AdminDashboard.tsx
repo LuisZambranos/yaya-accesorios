@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   Check,
   CheckCheck,
+  Copy,
+  ExternalLink,
   Images,
   Pencil,
   Plus,
@@ -28,6 +30,7 @@ import {
   ApiProductListResponse,
   ApiStoreSettings,
   ApiUser,
+  AvailabilityMode,
 } from "@/lib/apiTypes";
 import { formatCLP } from "@/lib/format";
 
@@ -41,6 +44,7 @@ const DEFAULT_CATEGORIES = [
 const ADMIN_PAGE_STEP = 40;
 
 type ReviewFilter = "all" | "pending" | "reviewed";
+type AvailabilityFilter = "all" | AvailabilityMode;
 
 async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
@@ -65,6 +69,8 @@ export function AdminDashboard() {
 
   const [search, setSearch] = useState("");
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
+  const [availabilityFilter, setAvailabilityFilter] =
+    useState<AvailabilityFilter>("all");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number>(0);
   const [visibleLimit, setVisibleLimit] = useState<number>(ADMIN_PAGE_STEP);
 
@@ -86,6 +92,20 @@ export function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState<ApiProduct | null>(null);
 
   const toast = useToast();
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  async function handleCopyValue(key: string, label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      toast.success(`${label} copiado: ${value}`);
+      setTimeout(() => {
+        setCopiedKey((curr) => (curr === key ? null : curr));
+      }, 1800);
+    } catch {
+      toast.error("No se pudo copiar al portapapeles");
+    }
+  }
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description: string;
@@ -111,7 +131,7 @@ export function AdminDashboard() {
 
       const [catRes, prodRes, settingsRes] = await Promise.all([
         fetch("/api/v1/categories", { cache: "no-store" }),
-        fetch("/api/v1/products?page_size=600", { cache: "no-store" }),
+        apiFetch("/api/v1/products/admin?page_size=600", { cache: "no-store" }),
         fetch("/api/v1/settings", { cache: "no-store" }),
       ]);
 
@@ -158,6 +178,13 @@ export function AdminDashboard() {
     return products.filter((p) => {
       if (reviewFilter === "pending" && !p.needs_review) return false;
       if (reviewFilter === "reviewed" && p.needs_review) return false;
+      if (
+        availabilityFilter !== "all" &&
+        (p.availability_mode ?? (p.is_available ? "in_stock" : "out_of_stock")) !==
+          availabilityFilter
+      ) {
+        return false;
+      }
       if (selectedCategoryId > 0 && p.category_id !== selectedCategoryId) {
         return false;
       }
@@ -170,7 +197,7 @@ export function AdminDashboard() {
         (p.category?.name.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [products, search, reviewFilter, selectedCategoryId]);
+  }, [products, search, reviewFilter, availabilityFilter, selectedCategoryId]);
 
   const visibleProducts = filteredProducts.slice(0, visibleLimit);
 
@@ -683,6 +710,32 @@ export function AdminDashboard() {
             >
               Revisadas ({reviewCounts.reviewed})
             </button>
+
+            <span className="mx-1 hidden h-4 w-px bg-yaya-wine/15 sm:inline-block" />
+
+            {(
+              [
+                { id: "all", label: "Todo stock" },
+                { id: "in_stock", label: "En stock" },
+                { id: "on_demand", label: "Bajo pedido" },
+                { id: "out_of_stock", label: "Agotado" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setAvailabilityFilter(opt.id);
+                  setVisibleLimit(ADMIN_PAGE_STEP);
+                }}
+                className={buttonStyles({
+                  variant: availabilityFilter === opt.id ? "primary" : "surface",
+                  size: "sm",
+                })}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         )}
 
@@ -767,9 +820,24 @@ export function AdminDashboard() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-yaya-white px-2 py-0.5 text-[10px] font-bold tracking-wider text-yaya-wine">
-                          {product.sku}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyValue(`sku-${product.id}`, "SKU", product.sku)
+                          }
+                          title="Copiar SKU"
+                          className="inline-flex items-center gap-1 rounded-md bg-yaya-white px-2 py-0.5 text-[10px] font-bold tracking-wider text-yaya-wine transition-colors hover:bg-yaya-wine hover:text-yaya-white"
+                        >
+                          <span>{product.sku}</span>
+                          {copiedKey === `sku-${product.id}` ? (
+                            <Check className="h-3 w-3 text-yaya-success" />
+                          ) : (
+                            <Copy className="h-3 w-3 opacity-60" />
+                          )}
+                        </button>
+                        {product.availability_mode === "on_demand" && (
+                          <Badge variant="gold">Bajo pedido</Badge>
+                        )}
                         {product.is_featured && (
                           <Badge variant="accent">Portada</Badge>
                         )}
@@ -798,14 +866,92 @@ export function AdminDashboard() {
                         {product.measure_or_fit ? ` · ${product.measure_or_fit}` : ""}
                       </p>
 
-                      <div className="mt-0.5 flex items-center gap-3">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                         <span className="text-sm font-semibold">
                           {formatCLP(product.price_clp)}
                         </span>
                         <span className="text-[11px] text-yaya-muted">
-                          Stock: <strong>{product.stock}</strong>
+                          {product.availability_mode === "on_demand"
+                            ? "Bajo pedido"
+                            : `Stock: ${product.stock}`}
                         </span>
                       </div>
+
+                      {(product.supplier_name ||
+                        product.supplier_sku ||
+                        product.supplier_url ||
+                        product.supplier_note) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {product.supplier_name && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyValue(
+                                  `prov-${product.id}`,
+                                  "Proveedor",
+                                  product.supplier_name!
+                                )
+                              }
+                              title="Copiar nombre del proveedor"
+                              className="inline-flex items-center gap-1 rounded-full bg-yaya-white px-2.5 py-0.5 text-[11px] text-yaya-wine transition-colors hover:bg-yaya-wine/10"
+                            >
+                              <span className="text-yaya-muted">Prov:</span>
+                              <span className="font-medium">
+                                {product.supplier_name}
+                              </span>
+                              {copiedKey === `prov-${product.id}` ? (
+                                <Check className="h-3 w-3 text-yaya-success" />
+                              ) : (
+                                <Copy className="h-3 w-3 text-yaya-muted" />
+                              )}
+                            </button>
+                          )}
+
+                          {product.supplier_sku && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyValue(
+                                  `prov-sku-${product.id}`,
+                                  "SKU proveedor",
+                                  product.supplier_sku!
+                                )
+                              }
+                              title="Copiar SKU del proveedor"
+                              className="inline-flex items-center gap-1 rounded-full bg-yaya-white px-2.5 py-0.5 text-[11px] text-yaya-wine transition-colors hover:bg-yaya-wine/10"
+                            >
+                              <span className="text-yaya-muted">SKU Prov:</span>
+                              <span className="font-semibold">
+                                {product.supplier_sku}
+                              </span>
+                              {copiedKey === `prov-sku-${product.id}` ? (
+                                <Check className="h-3 w-3 text-yaya-success" />
+                              ) : (
+                                <Copy className="h-3 w-3 text-yaya-muted" />
+                              )}
+                            </button>
+                          )}
+
+                          {product.supplier_url && (
+                            <a
+                              href={product.supplier_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Abrir tienda del proveedor en nueva pestaña"
+                              className="inline-flex items-center gap-1 rounded-full bg-yaya-wine px-2.5 py-0.5 text-[11px] font-medium text-yaya-white transition-opacity hover:opacity-90"
+                            >
+                              <span>Abrir tienda</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+
+                          {product.supplier_note && (
+                            <span className="truncate text-[11px] italic text-yaya-muted">
+                              {product.supplier_note}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">

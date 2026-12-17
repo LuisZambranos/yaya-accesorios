@@ -120,9 +120,13 @@ export default async function ProductDetailPage({
                   <Check className="h-3 w-3" />
                 </span>
                 <span>
-                  {product.isAvailable
-                    ? `Disponible (${product.stock} en stock)`
-                    : "Consultar disponibilidad / reposición"}
+                  {product.availabilityMode === "out_of_stock" ||
+                  !product.isAvailable
+                    ? "Agotado · Consultar reposición"
+                    : product.availabilityMode === "on_demand"
+                      ? product.leadTimeNote ||
+                        "Bajo pedido · sujeto a confirmación con proveedor"
+                      : `Disponible (${product.stock} en stock)`}
                 </span>
               </li>
             </ul>

@@ -22,7 +22,7 @@
 | :--------- | :------------------------------------------------------------------------ | :--------: | :---------: | :--------: |
 | **Fase 0** | Preparación, cliente HTTP y variables de entorno                          |    Alta    |      —      | Completada |
 | **Fase 1** | Auth unificado (`/login`), clientes y sesión persistente (sin expiración) |    Alta    |   Fase 0    | Completada |
-| **Fase 2** | Inventario avanzado (En stock vs Bajo pedido / proveedor)                 |    Alta    |   Fase 0    | Pendiente  |
+| **Fase 2** | Inventario avanzado (En stock vs Bajo pedido / proveedor)                 |    Alta    |   Fase 0    | Completada |
 | **Fase 3** | Pedidos en la web (Checkout, anónimos, ID único, estados)                 |    Alta    | Fases 1 y 2 | Pendiente  |
 | **Fase 4** | Notificaciones por correo (Admin + Cliente)                               |    Alta    |   Fase 3    | Pendiente  |
 | **Fase 5** | Panel Admin: Gestión de pedidos + botones WhatsApp con plantillas         |    Alta    |   Fase 3    | Pendiente  |
@@ -89,7 +89,7 @@
 
 ### Backend
 
-- [ ] **2.1. Migración Alembic `0005_advanced_inventory.py`:**
+- [x] **2.1. Migración Alembic `0005_advanced_inventory.py`:**
   - Agregar a `products`:
     - `availability_mode`: `String(24)`, default `"in_stock"`, valores permitidos:
       - `in_stock`: disponible en stock físico inmediato (usa `stock > 0`).
@@ -98,20 +98,20 @@
     - `lead_time_note`: `String(120)`, nullable (ej. `"Confirmación con proveedor · entrega en 2-4 días"`).
     - `supplier_note`: `Text`, nullable (**privado solo para admin**, ej. nombre/código del proveedor o costo referencial).
   - Migrar datos existentes de forma segura: productos con `is_available=True` y `stock > 0` → `in_stock`; `is_available=False` o `stock == 0` → `out_of_stock`.
-- [ ] **2.2. Actualizar schemas y router de productos (`catalog.py`, `products.py`):**
+- [x] **2.2. Actualizar schemas y router de productos (`catalog.py`, `products.py`):**
   - Exponer `availability_mode` y `lead_time_note` en respuestas públicas.
   - Exponer `supplier_note` **únicamente** en endpoints de admin (nunca en el catálogo público).
   - Permitir filtro por `availability_mode` en el listado de inventario admin.
 
 ### Frontend
 
-- [ ] **2.3. Catálogo público (`ProductCard.tsx`, `ProductActions.tsx`, `CartProvider.tsx`, `CartDrawer.tsx`):**
+- [x] **2.3. Catálogo público (`ProductCard.tsx`, `ProductActions.tsx`, `CartProvider.tsx`, `CartDrawer.tsx`):**
   - Badge visual claro en tarjetas y ficha de producto:
     - `in_stock`: disponible inmediato (o "Últimas unidades" si `stock <= 2`).
     - `on_demand`: badge elegante **"Bajo pedido"** + nota de confirmación con proveedor.
     - `out_of_stock`: **"Agotado"** (botón deshabilitado).
   - En `CartProvider` y `CartDrawer`: si un producto es `on_demand`, permitir agregar y ajustar cantidades (ej. tope razonable de 10 unidades) sin quedar bloqueado por `stock === 0`, e identificar visualmente con etiqueta `"Bajo pedido"` cada ítem que requiera consulta al proveedor.
-- [ ] **2.4. Formulario e inventario en `/admin` (`ProductFormModal.tsx`, `AdminDashboard.tsx`):**
+- [x] **2.4. Formulario e inventario en `/admin` (`ProductFormModal.tsx`, `AdminDashboard.tsx`):**
   - Selector de modo de disponibilidad (`En stock físico`, `Bajo pedido (proveedor)`, `Agotado`).
   - Campos para `Nota de plazo (pública)` y `Nota de proveedor (solo admin)`.
   - Filtros rápidos en el listado de inventario por modo de disponibilidad.
@@ -326,3 +326,7 @@ Estas mejoras complementan tus ideas sin inflar el alcance y están pensadas esp
 - **2026-12-17 (Fix seguridad y cero flash en `/admin`):**
   - Agregado `src/middleware.ts` para verificar el JWT `yaya_access_token` en el servidor (Edge) antes de renderizar `/admin/*`, redirigiendo al instante a `/` si `role !== "admin"`.
   - Corregida guarda de renderizado en `AdminDashboard.tsx` (`loading || user?.role !== "admin"`) y postergada la carga de catálogo/settings hasta confirmar rol `admin`.
+- **2026-12-17 (Mejoras de flujo rápido con proveedor en `/admin`):**
+  - Migración `0006_supplier_fields.py`: agregados `supplier_name`, `supplier_sku` y `supplier_url` en `products` (privados solo para `/admin`).
+  - En `ProductFormModal.tsx`: campos separados para **Nombre proveedor**, **SKU en proveedor** y **Link tienda proveedor**, además de nota adicional.
+  - En `AdminDashboard.tsx`: botón de copiar SKU en 1 clic junto al SKU de Yaya, pills copiables para `Prov` y `SKU Prov`, y botón **Abrir tienda** en ventana nueva.

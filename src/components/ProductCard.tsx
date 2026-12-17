@@ -21,8 +21,10 @@ export function ProductCard({
   return (
     <article className="yaya-glass-card group flex flex-col rounded-3xl p-4 md:p-5">
       <div className="flex min-h-6 items-center justify-between gap-2">
-        {!product.isAvailable ? (
-          <Badge variant="muted">Consultar</Badge>
+        {!product.isAvailable || product.availabilityMode === "out_of_stock" ? (
+          <Badge variant="muted">Agotado</Badge>
+        ) : product.availabilityMode === "on_demand" ? (
+          <Badge variant="gold">Bajo pedido</Badge>
         ) : product.isNew ? (
           <Badge variant="accent">Nuevo</Badge>
         ) : (
@@ -32,7 +34,10 @@ export function ProductCard({
         )}
 
         <span className="truncate text-[11px] text-yaya-muted/80">
-          {!product.isAvailable || product.isNew
+          {!product.isAvailable ||
+          product.availabilityMode === "out_of_stock" ||
+          product.availabilityMode === "on_demand" ||
+          product.isNew
             ? `${product.sku} · ${product.categoryName}`
             : product.categoryName}
         </span>
@@ -43,7 +48,7 @@ export function ProductCard({
         images={product.images.length > 0 ? product.images : [product.image]}
         alt={`${product.name} (${product.sku}) — ${product.material}`}
         priority={priority}
-        dimmed={!product.isAvailable}
+        dimmed={!product.isAvailable || product.availabilityMode === "out_of_stock"}
       />
 
       <div className="mt-auto pt-2">

@@ -27,13 +27,16 @@ export function ProductActions({
 }: ProductActionsProps) {
   const { items, addItem, updateQuantity } = useCart();
   const toast = useToast();
-  const maxQuantity = Math.max(1, product.stock);
+  const isOnDemand = product.availabilityMode === "on_demand";
+  const isOutOfStock =
+    !product.isAvailable || product.availabilityMode === "out_of_stock";
+  const maxQuantity = isOnDemand ? 10 : Math.max(1, product.stock);
   const isFull = variant === "full";
 
   const cartItem = items.find((item) => item.id === product.id);
   const cartQuantity = cartItem?.quantity ?? 0;
 
-  if (!product.isAvailable) {
+  if (isOutOfStock) {
     return (
       <a
         href={buildProductWhatsAppUrl(whatsappPhone, product)}

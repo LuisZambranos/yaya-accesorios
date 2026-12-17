@@ -20,7 +20,8 @@ function buildCartWhatsAppUrl(
       ? `${item.material}, ${item.measureOrFit}`
       : item.material;
     const skuTag = item.sku ? ` [${item.sku}]` : "";
-    return `• ${item.quantity} × ${item.name}${skuTag} (${spec}) — ${formatCLP(
+    const onDemandTag = item.availabilityMode === "on_demand" ? " [Bajo pedido]" : "";
+    return `• ${item.quantity} × ${item.name}${skuTag}${onDemandTag} (${spec}) — ${formatCLP(
       item.priceClp * item.quantity
     )}`;
   });
@@ -155,6 +156,11 @@ export function CartDrawer() {
                       {item.sku ? `${item.sku} · ` : ""}
                       {item.material} · {formatCLP(item.priceClp)} c/u
                     </p>
+                    {item.availabilityMode === "on_demand" && (
+                      <span className="mt-1 inline-block rounded-full bg-yaya-gold/15 px-2 py-0.5 text-[10px] font-semibold text-yaya-wine">
+                        Bajo pedido (confirmación con proveedor)
+                      </span>
+                    )}
 
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <QuantityStepper
