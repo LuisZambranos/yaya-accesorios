@@ -26,10 +26,19 @@ def build_upload_signature(folder_suffix: str | None = None) -> dict:
     api_key = settings.cloudinary_api_key.strip()
     api_secret = settings.cloudinary_api_secret.strip()
 
-    if not cloud_name or not api_key or not api_secret:
+    missing = [
+        name
+        for name, val in (
+            ("CLOUDINARY_CLOUD_NAME", cloud_name),
+            ("CLOUDINARY_API_KEY", api_key),
+            ("CLOUDINARY_API_SECRET", api_secret),
+        )
+        if not val
+    ]
+    if missing:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Cloudinary no está configurado en el servidor (faltan variables de entorno)",
+            detail=f"Faltan variables de Cloudinary en el servidor: {', '.join(missing)}",
         )
 
     timestamp = int(time.time())
