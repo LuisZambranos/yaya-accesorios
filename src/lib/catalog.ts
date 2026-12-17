@@ -61,6 +61,14 @@ function getApiBaseUrl(): string {
   if (process.env.FRONTEND_URL) {
     return normalizeBaseUrl(process.env.FRONTEND_URL);
   }
+  // En Vercel Preview (ej. rama development), apuntar a la URL de la rama Preview,
+  // nunca a VERCEL_PROJECT_PRODUCTION_URL (que es la BD de producción).
+  if (process.env.VERCEL_ENV === "preview") {
+    const previewHost = process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL;
+    if (previewHost) {
+      return normalizeBaseUrl(previewHost);
+    }
+  }
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     return normalizeBaseUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL);
   }
@@ -98,7 +106,11 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
 
 async function safeFetchJson<T>(url: string): Promise<T | null> {
   try {
-    const res = await fetch(url, { next: { revalidate: 60 } });
+    const isPreview = process.env.VERCEL_ENV === "preview";
+    const res = await fetch(
+      url,
+      isPreview ? { cache: "no-store" } : { next: { revalidate: 60 } },
+    );
     if (!res.ok) {
       console.error(`[catalog] HTTP ${res.status} al consultar ${url}`);
       return null;
