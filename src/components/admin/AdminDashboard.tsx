@@ -16,10 +16,12 @@ import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminShell, AdminTab } from "@/components/admin/AdminShell";
 import { BulkUploadModal } from "@/components/admin/BulkUploadModal";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
+import { useAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
+import { apiFetch } from "@/lib/apiClient";
 import {
   ApiCategory,
   ApiProduct,
@@ -54,6 +56,7 @@ async function extractErrorMessage(res: Response, fallback: string): Promise<str
 
 export function AdminDashboard() {
   const router = useRouter();
+  const { logout } = useAuth();
   const [user, setUser] = useState<ApiUser | null>(null);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [products, setProducts] = useState<ApiProduct[]>([]);
@@ -94,19 +97,23 @@ export function AdminDashboard() {
   const loadData = useCallback(async () => {
     setActionError(null);
     try {
-      const [meRes, catRes, prodRes, settingsRes] = await Promise.all([
-        fetch("/api/v1/auth/me", { credentials: "include" }),
+      const meRes = await apiFetch("/api/v1/auth/me", { cache: "no-store" });
+      if (!meRes.ok) {
+        router.replace("/login?next=/admin");
+        return;
+      }
+      const meData = (await meRes.json()) as ApiUser;
+      if (meData.role !== "admin") {
+        router.replace("/");
+        return;
+      }
+      setUser(meData);
+
+      const [catRes, prodRes, settingsRes] = await Promise.all([
         fetch("/api/v1/categories", { cache: "no-store" }),
         fetch("/api/v1/products?page_size=600", { cache: "no-store" }),
         fetch("/api/v1/settings", { cache: "no-store" }),
       ]);
-
-      if (!meRes.ok) {
-        router.replace("/admin/login");
-        return;
-      }
-      const meData = (await meRes.json()) as ApiUser;
-      setUser(meData);
 
       if (catRes.ok) {
         setCategories((await catRes.json()) as ApiCategory[]);
@@ -168,11 +175,8 @@ export function AdminDashboard() {
   const visibleProducts = filteredProducts.slice(0, visibleLimit);
 
   async function handleLogout() {
-    await fetch("/api/v1/auth/logout", {
-      method: "POST",
-      credentials: "include",
-    });
-    router.replace("/admin/login");
+    await logout();
+    router.replace("/login?next=/admin");
   }
 
   async function handleSaveSettings(event: FormEvent) {
@@ -367,10 +371,10 @@ export function AdminDashboard() {
     });
   }
 
-  if (loading) {
+  if (loading || user?.role !== "admin") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-yaya-bg text-sm text-yaya-muted">
-        Cargando panel de Accesorios Yaya…
+        Verificando acceso al panel…
       </main>
     );
   }

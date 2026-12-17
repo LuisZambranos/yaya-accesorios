@@ -15,11 +15,24 @@ class Settings(BaseSettings):
     environment: str = "development"  # development | production | test
     database_url: str = "postgresql+psycopg://yaya:yaya_dev@localhost:5432/yaya_db"
 
-    # Seguridad JWT (cookie HttpOnly)
+    # Seguridad JWT + Refresh Token rotativo (cookies HttpOnly)
     jwt_secret_key: str = "dev-secret-cambia-esto-en-produccion-min-32-chars"
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 60 * 24 * 7  # 7 días
-    auth_cookie_name: str = "yaya_admin_token"
+    jwt_access_expire_minutes: int = 30
+    jwt_refresh_expire_days: int = 180
+    auth_cookie_name: str = "yaya_access_token"
+    refresh_cookie_name: str = "yaya_refresh_token"
+
+    # Notificaciones por correo (console | resend)
+    email_provider: str = "console"
+    resend_api_key: str = ""
+    email_from: str = "Accesorios Yaya <onboarding@resend.dev>"
+    admin_notification_email: str = ""
+
+    # Web Push (VAPID)
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:contacto@accesoriosyaya.cl"
 
     # Cloudinary (subida directa firmada + borrado sincronizado)
     cloudinary_cloud_name: str = ""

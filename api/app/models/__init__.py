@@ -6,5 +6,14 @@ from app.models.product import Product
 from app.models.product_image import ProductImage
 from app.models.store_settings import StoreSettings
 from app.models.user import User
+from app.models.user_session import UserSession
 
-__all__ = ["Base", "User", "Category", "Product", "ProductImage", "StoreSettings"]
+__all__ = [
+    "Base",
+    "User",
+    "UserSession",
+    "Category",
+    "Product",
+    "ProductImage",
+    "StoreSettings",
+]

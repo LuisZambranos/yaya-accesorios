@@ -9,6 +9,7 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
+import { AuthProvider } from "@/components/AuthProvider";
 import { CartProvider } from "@/components/CartProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
@@ -36,7 +37,9 @@ export default function RootLayout({
     <html lang="es">
       <body className="min-h-screen bg-yaya-bg font-sans text-yaya-wine antialiased">
         <ToastProvider>
-          <CartProvider>{children}</CartProvider>
+          <AuthProvider>
+            <CartProvider>{children}</CartProvider>
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>
