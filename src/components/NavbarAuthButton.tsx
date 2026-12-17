@@ -1,43 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, LogIn, LogOut, User } from "lucide-react";
+import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 
 /**
  * Botón contextual en el Navbar:
  * - Visitante: enlace a /login ("Ingresar").
- * - Admin autenticado: acceso directo destacado a /admin ("Panel Admin").
- * - Cliente autenticado: saludo con nombre + botón rápido de cerrar sesión
- *   (se conectará a /mi-cuenta en la Fase 6).
+ * - Admin: botón claro "Panel Admin" (/admin).
+ * - Cliente: botón claro "Mi panel" (/mi-cuenta).
+ * El nombre del usuario ya no es un enlace ambiguo: el acceso es un botón explícito.
  */
 export function NavbarAuthButton() {
   const { user, logout } = useAuth();
 
-  if (user?.role === "admin") {
-    return (
-      <Link
-        href="/admin"
-        aria-label="Ir al Panel Admin"
-        className="yaya-transition inline-flex items-center gap-1.5 rounded-full bg-yaya-accent px-3 py-1.5 text-xs font-semibold text-yaya-white shadow-sm hover:opacity-90"
-      >
-        <LayoutDashboard className="h-3.5 w-3.5" />
-        <span className="hidden lg:inline">Panel Admin</span>
-      </Link>
-    );
-  }
-
   if (user) {
-    const firstName = user.full_name?.trim().split(/\s+/)[0] || "Mi cuenta";
+    const isAdmin = user.role === "admin";
+    const firstName = user.full_name?.trim().split(/\s+/)[0];
     return (
       <div className="inline-flex items-center gap-1">
-        <span
-          title={user.email}
-          className="inline-flex items-center gap-1.5 rounded-full bg-yaya-white/10 px-3 py-1.5 text-xs font-medium text-yaya-white"
+        <Link
+          href={isAdmin ? "/admin" : "/mi-cuenta"}
+          aria-label={isAdmin ? "Ir al Panel Admin" : "Ir a mi panel"}
+          title={
+            firstName ? `${firstName} · ${isAdmin ? "Panel Admin" : "Mi panel"}` : undefined
+          }
+          className="yaya-transition inline-flex items-center gap-1.5 rounded-full bg-yaya-accent px-3 py-1.5 text-xs font-semibold text-yaya-white shadow-sm hover:opacity-90"
         >
-          <User className="h-3.5 w-3.5 text-yaya-gold" />
-          <span className="hidden lg:inline">{firstName}</span>
-        </span>
+          <LayoutDashboard className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">
+            {isAdmin ? "Panel Admin" : "Mi panel"}
+          </span>
+        </Link>
         <button
           type="button"
           onClick={() => void logout()}

@@ -871,9 +871,29 @@ export function AdminDashboard() {
                           {formatCLP(product.price_clp)}
                         </span>
                         <span className="text-[11px] text-yaya-muted">
-                          {product.availability_mode === "on_demand"
-                            ? "Bajo pedido"
-                            : `Stock: ${product.stock}`}
+                          {product.availability_mode === "on_demand" ? (
+                            "Bajo pedido"
+                          ) : (product.reserved_stock ?? 0) > 0 ? (
+                            <>
+                              Físico: <strong>{product.stock}</strong> ·
+                              Reservado:{" "}
+                              <strong className="text-yaya-accent">
+                                {product.reserved_stock}
+                              </strong>{" "}
+                              · Disp:{" "}
+                              <strong>
+                                {product.available_stock ??
+                                  Math.max(
+                                    0,
+                                    product.stock - (product.reserved_stock ?? 0)
+                                  )}
+                              </strong>
+                            </>
+                          ) : (
+                            <>
+                              Stock: <strong>{product.stock}</strong>
+                            </>
+                          )}
                         </span>
                       </div>
 

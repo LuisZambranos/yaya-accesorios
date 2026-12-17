@@ -30,6 +30,8 @@ export interface ApiProduct {
   material: string;
   measure_or_fit: string | null;
   stock: number;
+  reserved_stock?: number;
+  available_stock?: number;
   availability_mode: AvailabilityMode;
   lead_time_note: string | null;
   supplier_name?: string | null;
@@ -75,4 +77,51 @@ export interface ApiStoreSettings {
   store_name: string;
   whatsapp_phone: string;
   contact_email: string | null;
+}
+
+export type OrderStatus =
+  | "pending"
+  | "checking_supplier"
+  | "confirmed"
+  | "in_preparation"
+  | "ready"
+  | "completed"
+  | "cancelled";
+
+export interface ApiOrderItem {
+  id: number;
+  product_id: number | null;
+  product_name: string;
+  product_sku: string;
+  material: string;
+  measure_or_fit: string | null;
+  unit_price_clp: number;
+  quantity: number;
+  availability_mode_snapshot: AvailabilityMode | string;
+  image_url_snapshot: string | null;
+}
+
+export interface ApiOrderStatusHistory {
+  id: number;
+  from_status: string | null;
+  to_status: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface ApiOrder {
+  id: number;
+  order_code: string;
+  status: OrderStatus;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  customer_notes: string | null;
+  total_clp: number;
+  has_on_demand_items: boolean;
+  tracking_token: string;
+  created_at: string;
+  updated_at: string;
+  items: ApiOrderItem[];
+  history: ApiOrderStatusHistory[];
 }

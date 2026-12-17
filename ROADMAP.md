@@ -23,10 +23,10 @@
 | **Fase 0** | Preparación, cliente HTTP y variables de entorno                          |    Alta    |      —      | Completada |
 | **Fase 1** | Auth unificado (`/login`), clientes y sesión persistente (sin expiración) |    Alta    |   Fase 0    | Completada |
 | **Fase 2** | Inventario avanzado (En stock vs Bajo pedido / proveedor)                 |    Alta    |   Fase 0    | Completada |
-| **Fase 3** | Pedidos en la web (Checkout, anónimos, ID único, estados)                 |    Alta    | Fases 1 y 2 | Pendiente  |
+| **Fase 3** | Pedidos en la web (Checkout, anónimos, ID único, estados)                 |    Alta    | Fases 1 y 2 | Completada |
 | **Fase 4** | Notificaciones por correo (Admin + Cliente)                               |    Alta    |   Fase 3    | Pendiente  |
 | **Fase 5** | Panel Admin: Gestión de pedidos + botones WhatsApp con plantillas         |    Alta    |   Fase 3    | Pendiente  |
-| **Fase 6** | Portal del cliente (`/mi-cuenta` y seguimiento de pedidos)                | Media-Alta | Fases 1 y 3 | Pendiente  |
+| **Fase 6** | Portal del cliente (`/mi-cuenta` y seguimiento de pedidos)                | Media-Alta | Fases 1 y 3 | Completada |
 | **Fase 7** | PWA instalable (Manifest, Service Worker, íconos, botón instalar)         | Media-Alta |   Fase 1    | Pendiente  |
 | **Fase 8** | Notificaciones Web Push (Admin primero, estándar VAPID)                   |    Alta    | Fases 3 y 7 | Pendiente  |
 | **Fase 9** | Pruebas integrales E2E, móvil real y salida a producción                  |    Alta    |  Fases 1–8  | Pendiente  |
@@ -124,7 +124,7 @@
 
 ### Backend
 
-- [ ] **3.1. Migración Alembic `0006_orders_system.py`:**
+- [x] **3.1. Migración Alembic `0007_orders_system.py`:** *(numerada `0007` tras `0006_supplier_fields.py`)*
   - Tabla `orders`:
     - `id` (PK), `order_code` (`String(24)`, único, indexado, formato `YAYA-YYMMDD-XXXX` o correlativo `YAYA-0001`).
     - `user_id` (FK nullable a `users.id`, `ON DELETE SET NULL`).
@@ -146,7 +146,7 @@
     - Snapshots inmutables: `product_name`, `product_sku`, `material`, `measure_or_fit`, `unit_price_clp`, `quantity`, `availability_mode_snapshot`, `image_url_snapshot`.
   - Tabla `order_status_history`:
     - `id`, `order_id`, `from_status`, `to_status`, `note`, `changed_by_user_id` (nullable), `created_at`.
-- [ ] **3.2. Endpoints públicos / clientes (`api/app/routers/orders.py`):**
+- [x] **3.2. Endpoints públicos / clientes (`api/app/routers/orders.py`):**
   - `POST /api/v1/orders`:
     - Acepta usuario autenticado o anónimo.
     - Valida obligatoriamente `customer_name`, `customer_email` (formato email válido) y `customer_phone` (normalizado para WhatsApp).
@@ -154,19 +154,19 @@
     - Verifica disponibilidad: rechaza si algún ítem está `out_of_stock` o supera stock físico en `in_stock`; permite `on_demand` marcando `has_on_demand_items = True`.
     - Descuenta stock de ítems `in_stock` dentro de la misma transacción (con `SELECT ... FOR UPDATE` para evitar sobreventa concurrente).
     - Crea `orders`, `order_items` y el primer registro en `order_status_history`.
-    - Dispara de forma segura (sin fallar el pedido si hay error externo): correo al admin, correo al cliente y Web Push al admin.
+    - *(Correo al admin/cliente y Web Push se conectan en Fases 4 y 8).*
   - `GET /api/v1/orders/my`: lista pedidos del cliente autenticado, con filtro `active_only=true|false`.
   - `GET /api/v1/orders/track/{order_code}?token=...`: devuelve estado y detalle resumido del pedido (sin exponer datos sensibles de otros usuarios ni notas internas del admin).
 
 ### Frontend
 
-- [ ] **3.3. Flujo de Checkout (`src/app/checkout/page.tsx` + botón en `CartDrawer.tsx`):**
+- [x] **3.3. Flujo de Checkout (`src/app/checkout/page.tsx` + botón en `CartDrawer.tsx`):**
   - En `CartDrawer.tsx`: botón principal **"Finalizar solicitud en la web"** (lleva a `/checkout`) y botón secundario discreto **"Solo consultar por WhatsApp"**.
   - En `/checkout`:
     - Resumen del carrito con indicación clara de qué piezas son `"En stock"` y cuáles `"Bajo pedido"`.
     - Formulario con validación estricta: **Nombre completo**, **Teléfono / WhatsApp** y **Correo electrónico** (obligatorios; prellenados si tiene sesión iniciada) + campo opcional de comentarios.
     - Opción no intrusiva: _"¿Ya tienes cuenta? Inicia sesión para guardar tu historial"_.
-- [ ] **3.4. Pantalla de Confirmación y Seguimiento (`src/app/pedido/[orderCode]/page.tsx`):**
+- [x] **3.4. Pantalla de Confirmación y Seguimiento (`src/app/pedido/[orderCode]/page.tsx`):**
   - Muestra el **ID de solicitud (`YAYA-XXXX`)** con botón copiar.
   - Línea de tiempo visual del estado actual.
   - **Botón principal de WhatsApp con plantilla prellenada** hacia la tienda (incluyendo `order_code`, nombre del cliente, correo/teléfono, lista de productos con SKU y cantidad, marca de "Bajo pedido" si aplica, y total).
@@ -231,7 +231,7 @@
 
 > **Objetivo:** Que los clientes registrados puedan revisar sus solicitudes activas, su historial completo y escribir por WhatsApp sobre un pedido específico en un toque.
 
-- [ ] **6.1. Página `src/app/mi-cuenta/page.tsx`:**
+- [x] **6.1. Página `src/app/mi-cuenta/page.tsx`:**
   - Protegida para usuarios autenticados (si no hay sesión, redirige a `/login?next=/mi-cuenta`).
   - **Tab "Pedidos en curso":** muestra únicamente solicitudes cuyo estado NO sea `completed` ni `cancelled`, con indicador visual de progreso paso a paso.
   - **Tab "Historial":** muestra pedidos `completed` y `cancelled`.
@@ -330,3 +330,19 @@ Estas mejoras complementan tus ideas sin inflar el alcance y están pensadas esp
   - Migración `0006_supplier_fields.py`: agregados `supplier_name`, `supplier_sku` y `supplier_url` en `products` (privados solo para `/admin`).
   - En `ProductFormModal.tsx`: campos separados para **Nombre proveedor**, **SKU en proveedor** y **Link tienda proveedor**, además de nota adicional.
   - En `AdminDashboard.tsx`: botón de copiar SKU en 1 clic junto al SKU de Yaya, pills copiables para `Prov` y `SKU Prov`, y botón **Abrir tienda** en ventana nueva.
+- **2026-12-17 (Stock físico vs reservado + pulido UX de Fase 3):**
+  - Migración `0008_reserved_stock.py`: separado stock físico (`stock`) de stock reservado (`reserved_stock`) y `available_stock = max(0, stock - reserved_stock)`. Al crear una solicitud se reserva stock sin descontar el físico hasta que el pedido se marque `completed`; al cancelar se libera `reserved_stock`.
+  - Corregida revalidación de caché multi-slug y `no-store` en desarrollo (`src/lib/catalog.ts`) para que vitrina, carrito y checkout reflejen exactamente el mismo stock disponible.
+  - En `ProductActions.tsx`: reemplazado `"Quedan 0 disponibles"` por `"Bajo pedido · sujeto a confirmación con proveedor"` en piezas `on_demand`.
+  - Compactados `/checkout` (botón **Enviar solicitud** visible en primera vista en columna de resumen) y `/pedido/[orderCode]` (layout de 2 columnas, pasos numerados `1`–`6` y datos del cliente ordenados por fila).
+- **2026-12-17 (Portal `/mi-cuenta` adelantado + vinculación en login):**
+  - Restaurado botón prominente **Volver a la tienda** junto al botón de WhatsApp en `/pedido/[orderCode]`.
+  - Extendida la vinculación automática de solicitudes anónimas también al iniciar sesión (`POST /api/v1/auth/login`) cuando `role === "customer"`, además del registro.
+  - Adelantada e implementada **Fase 6** (`/mi-cuenta`, enlace desde `NavbarAuthButton.tsx` y redirección post-login para clientes).
+- **2026-12-17 (Pulido UX de `/mi-cuenta` y Navbar):**
+  - `/mi-cuenta` en móvil: barra inferior (En curso · Historial · Mis datos · Más) + **bottom sheet** con Panel Admin (si aplica), Volver a la tienda y Cerrar sesión.
+  - `NavbarAuthButton.tsx`: el nombre dejó de ser el enlace; ahora hay un botón explícito **Panel Admin** (admin → `/admin`) o **Mi panel** (cliente → `/mi-cuenta`) más el icono de cerrar sesión.
+  - Tarjetas de pedido con jerarquía: borde y sombra, cabecera con fondo diferenciado (código, estado, total) y cuerpo blanco separado con los productos.
+- **2026-12-17 (Rediseño Dashboard PC + cards de `/mi-cuenta`):**
+  - En PC, `/mi-cuenta` ahora usa el mismo layout tipo Dashboard que `/admin` (header superior + sidebar izquierdo fijo, eliminando las píldoras superiores).
+  - Card de pedido mejorada: botón **Copiar ID** junto al código, tag **Recibida** en verde, eliminado tag redundante `"Incluye bajo pedido"`, **Fecha:** en negrita y descripción alineadas a la izquierda, **Total** destacado en magenta/vino en la esquina inferior derecha y botones **WhatsApp** + **Seguimiento** en una sola línea.

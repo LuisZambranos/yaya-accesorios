@@ -87,6 +87,11 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
   const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
   const isNew = Number.isFinite(createdMs) && Date.now() - createdMs < fourteenDaysMs;
 
+  const availableStock =
+    typeof item.available_stock === "number"
+      ? item.available_stock
+      : Math.max(0, item.stock - (item.reserved_stock ?? 0));
+
   return {
     id: item.id,
     sku: item.sku,
@@ -98,7 +103,7 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
     priceClp: item.price_clp,
     material: item.material,
     measureOrFit: item.measure_or_fit,
-    stock: item.stock,
+    stock: availableStock,
     availabilityMode: item.availability_mode ?? (item.is_available ? "in_stock" : "out_of_stock"),
     leadTimeNote: item.lead_time_note ?? null,
     isAvailable: item.is_available,
@@ -111,10 +116,12 @@ function mapApiProduct(item: ApiProduct): CatalogProduct {
 
 async function safeFetchJson<T>(url: string): Promise<T | null> {
   try {
-    const isPreview = process.env.VERCEL_ENV === "preview";
+    const bypassCache =
+      process.env.NODE_ENV === "development" ||
+      process.env.VERCEL_ENV === "preview";
     const res = await fetch(
       url,
-      isPreview ? { cache: "no-store" } : { next: { revalidate: 60 } },
+      bypassCache ? { cache: "no-store" } : { next: { revalidate: 60 } },
     );
     if (!res.ok) {
       console.error(`[catalog] HTTP ${res.status} al consultar ${url}`);

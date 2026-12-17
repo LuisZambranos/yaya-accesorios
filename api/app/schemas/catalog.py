@@ -112,6 +112,8 @@ class ProductOut(BaseModel):
     material: str
     measure_or_fit: str | None = None
     stock: int
+    reserved_stock: int = 0
+    available_stock: int = 0
     availability_mode: AvailabilityMode = "in_stock"
     lead_time_note: str | None = None
     is_available: bool

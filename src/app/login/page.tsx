@@ -46,7 +46,7 @@ function LoginFormContent() {
       router.replace(nextPath);
       return;
     }
-    router.replace(user.role === "admin" ? "/admin" : "/");
+    router.replace(user.role === "admin" ? "/admin" : "/mi-cuenta");
   }, [authLoading, user, nextPath, router]);
 
   async function handleSubmit(event: FormEvent) {
@@ -107,7 +107,7 @@ function LoginFormContent() {
       ) {
         router.replace(nextPath);
       } else {
-        router.replace(loggedUser.role === "admin" ? "/admin" : "/");
+        router.replace(loggedUser.role === "admin" ? "/admin" : "/mi-cuenta");
       }
       router.refresh();
     } catch (err) {

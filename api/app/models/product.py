@@ -30,6 +30,9 @@ class Product(Base):
     material: Mapped[str] = mapped_column(String(100), nullable=False)
     measure_or_fit: Mapped[str | None] = mapped_column(String(80), nullable=True)
     stock: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    reserved_stock: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
     availability_mode: Mapped[str] = mapped_column(
         String(24), default="in_stock", server_default="in_stock", index=True, nullable=False
     )
@@ -65,3 +68,8 @@ class Product(Base):
         cascade="all, delete-orphan",
         order_by="ProductImage.position",
     )
+
+    @property
+    def available_stock(self) -> int:
+        """Stock realmente disponible para venta (físico menos reservado)."""
+        return max(0, self.stock - self.reserved_stock)

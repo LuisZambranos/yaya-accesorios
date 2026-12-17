@@ -158,9 +158,11 @@ export function ProductActions({
             {" · "}
           </>
         )}
-        {product.stock <= 3
-          ? `Quedan ${product.stock} disponibles`
-          : "Stock disponible"}
+        {isOnDemand
+          ? "Bajo pedido · sujeto a confirmación con proveedor"
+          : product.stock <= 3
+            ? `Quedan ${product.stock} disponibles`
+            : "Stock disponible"}
       </p>
     </div>
   );

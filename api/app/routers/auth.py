@@ -19,6 +19,7 @@ from app.core.security import (
     verify_password,
 )
 from app.core.utils import normalize_phone_cl
+from app.models.order import Order
 from app.models.user import User
 from app.models.user_session import UserSession
 from app.schemas.auth import LoginRequest, RegisterRequest, UserOut, UserUpdateRequest
@@ -93,6 +94,14 @@ def register(
     db.commit()
     db.refresh(user)
 
+    # Vincular automáticamente solicitudes anónimas previas con este mismo correo
+    db.execute(
+        update(Order)
+        .where(Order.user_id.is_(None), Order.customer_email == email)
+        .values(user_id=user.id)
+    )
+    db.commit()
+
     _issue_session(db, response, user, user_agent)
     return user
 
@@ -119,6 +128,15 @@ def login(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Tu cuenta se encuentra desactivada",
         )
+
+    # Si un cliente hizo solicitudes como anónimo con su correo, vincularlas al iniciar sesión
+    if user.role == "customer":
+        db.execute(
+            update(Order)
+            .where(Order.user_id.is_(None), Order.customer_email == email)
+            .values(user_id=user.id)
+        )
+        db.commit()
 
     _issue_session(db, response, user, user_agent)
     return user

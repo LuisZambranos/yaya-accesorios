@@ -346,22 +346,24 @@ def update_product(
         product.supplier_note = payload.supplier_note.strip() or None
 
     if payload.availability_mode is not None:
-        mode, is_available = _sync_availability(payload.availability_mode, product.stock)
+        mode, is_available = _sync_availability(
+            payload.availability_mode, product.available_stock
+        )
         product.availability_mode = mode
         product.is_available = is_available
     elif payload.is_available is not None:
         target_mode = (
             "out_of_stock"
             if not payload.is_available
-            else ("in_stock" if product.stock > 0 else "on_demand")
+            else ("in_stock" if product.available_stock > 0 else "on_demand")
         )
-        mode, is_available = _sync_availability(target_mode, product.stock)
+        mode, is_available = _sync_availability(target_mode, product.available_stock)
         product.availability_mode = mode
         product.is_available = is_available
     elif payload.stock is not None and product.availability_mode != "on_demand":
         mode, is_available = _sync_availability(
-            "in_stock" if product.stock > 0 else "out_of_stock",
-            product.stock,
+            "in_stock" if product.available_stock > 0 else "out_of_stock",
+            product.available_stock,
         )
         product.availability_mode = mode
         product.is_available = is_available
@@ -415,9 +417,9 @@ def toggle_product_availability(
     target_mode = (
         "out_of_stock"
         if not payload.is_available
-        else ("in_stock" if product.stock > 0 else "on_demand")
+        else ("in_stock" if product.available_stock > 0 else "on_demand")
     )
-    mode, is_available = _sync_availability(target_mode, product.stock)
+    mode, is_available = _sync_availability(target_mode, product.available_stock)
     product.availability_mode = mode
     product.is_available = is_available
     db.commit()

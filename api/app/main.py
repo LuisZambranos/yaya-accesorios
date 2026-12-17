@@ -9,6 +9,7 @@ from app.routers import (
     categories,
     health,
     media,
+    orders,
     products,
 )
 from app.routers import (
@@ -29,5 +30,6 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(categories.router, prefix="/api")
 app.include_router(products.router, prefix="/api")
 app.include_router(media.router, prefix="/api")
+app.include_router(orders.router, prefix="/api")
 app.include_router(store_settings.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")

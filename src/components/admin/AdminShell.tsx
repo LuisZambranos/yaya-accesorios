@@ -120,8 +120,12 @@ export function AdminShell({
               </span>
             </Link>
             {user && (
-              <span className="hidden text-xs text-yaya-muted sm:inline">
-                · {user.email}
+              <span className="font-serif text-base font-medium">
+                · Hola,{" "}
+                <span className="italic text-yaya-accent">
+                  {user.full_name?.trim().split(/\s+/)[0] ||
+                    user.email.split("@")[0]}
+                </span>
               </span>
             )}
           </div>

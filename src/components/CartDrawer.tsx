@@ -204,18 +204,30 @@ export function CartDrawer() {
               </span>
             </div>
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/checkout"
+              onClick={closeCart}
               className={buttonStyles({
                 variant: "primary",
                 size: "lg",
                 className: "mt-4 w-full py-4",
               })}
             >
-              <WhatsAppIcon className="h-5 w-5 text-yaya-whatsapp" />
-              <span>Enviar cotización por WhatsApp</span>
+              <span>Finalizar solicitud en la web</span>
+            </Link>
+
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonStyles({
+                variant: "surface",
+                size: "md",
+                className: "mt-2.5 w-full",
+              })}
+            >
+              <WhatsAppIcon className="h-4 w-4 text-yaya-whatsapp" />
+              <span>Solo consultar por WhatsApp</span>
             </a>
 
             <button
