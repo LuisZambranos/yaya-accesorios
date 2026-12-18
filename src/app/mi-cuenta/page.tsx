@@ -19,6 +19,8 @@ import {
   User as UserIcon,
   X,
 } from "lucide-react";
+import { AdminPushSync } from "@/components/admin/AdminPushSync";
+import { PushNotificationsCard } from "@/components/admin/PushNotificationsCard";
 import { useAuth } from "@/components/AuthProvider";
 import { buttonStyles } from "@/components/ui/Button";
 import { WhatsAppIcon } from "@/components/ui/Icons";
@@ -183,6 +185,7 @@ export default function CustomerAccountPage() {
 
   return (
     <div className="min-h-screen bg-yaya-bg pb-24 text-yaya-wine md:pb-10">
+      <AdminPushSync isAdmin={Boolean(user)} />
       {/* Header superior tipo Dashboard */}
       <header className="sticky top-0 z-30 border-b border-yaya-wine/10 bg-yaya-bg/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 md:px-6">
@@ -471,77 +474,81 @@ export default function CustomerAccountPage() {
           )}
 
           {activeTab === "profile" && (
-            <form
-              onSubmit={handleSaveProfile}
-              className="max-w-lg space-y-4 rounded-4xl bg-yaya-surface p-6"
-            >
-              <div>
-                <label
-                  htmlFor="profile-name"
-                  className="mb-1 block text-xs font-medium"
-                >
-                  Nombre completo
-                </label>
-                <input
-                  id="profile-name"
-                  type="text"
-                  required
-                  minLength={2}
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
-                />
-              </div>
+            <div className="max-w-2xl space-y-5">
+              <PushNotificationsCard variant="customer" />
 
-              <div>
-                <label
-                  htmlFor="profile-phone"
-                  className="mb-1 block text-xs font-medium"
-                >
-                  Teléfono / WhatsApp
-                </label>
-                <input
-                  id="profile-phone"
-                  type="tel"
-                  required
-                  minLength={7}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  onBlur={() => {
-                    const check = normalizePhoneCL(phone);
-                    if (check.normalized) {
-                      setPhone(check.normalized);
-                    }
-                  }}
-                  className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-yaya-muted">
-                  Correo electrónico
-                </label>
-                <input
-                  type="email"
-                  disabled
-                  value={user.email}
-                  className="w-full rounded-2xl border border-yaya-wine/10 bg-yaya-white/60 px-4 py-2.5 text-sm text-yaya-muted"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingProfile}
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "md",
-                  className: "disabled:opacity-60",
-                })}
+              <form
+                onSubmit={handleSaveProfile}
+                className="space-y-4 rounded-4xl bg-yaya-surface p-6"
               >
-                <Save className="h-4 w-4" />
-                <span>{savingProfile ? "Guardando…" : "Guardar cambios"}</span>
-              </button>
-            </form>
+                <div>
+                  <label
+                    htmlFor="profile-name"
+                    className="mb-1 block text-xs font-medium"
+                  >
+                    Nombre completo
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    required
+                    minLength={2}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-phone"
+                    className="mb-1 block text-xs font-medium"
+                  >
+                    Teléfono / WhatsApp
+                  </label>
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    required
+                    minLength={7}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    onBlur={() => {
+                      const check = normalizePhoneCL(phone);
+                      if (check.normalized) {
+                        setPhone(check.normalized);
+                      }
+                    }}
+                    className="w-full rounded-2xl border border-yaya-wine/15 bg-yaya-white px-4 py-2.5 text-sm outline-none focus:border-yaya-wine"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-yaya-muted">
+                    Correo electrónico
+                  </label>
+                  <input
+                    type="email"
+                    disabled
+                    value={user.email}
+                    className="w-full rounded-2xl border border-yaya-wine/10 bg-yaya-white/60 px-4 py-2.5 text-sm text-yaya-muted"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className={buttonStyles({
+                    variant: "primary",
+                    size: "md",
+                    className: "disabled:opacity-60",
+                  })}
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{savingProfile ? "Guardando…" : "Guardar cambios"}</span>
+                </button>
+              </form>
+            </div>
           )}
         </main>
       </div>

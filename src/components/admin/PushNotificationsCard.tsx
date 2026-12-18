@@ -17,7 +17,11 @@ function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
   return outputArray.buffer;
 }
 
-export function PushNotificationsCard() {
+export function PushNotificationsCard({
+  variant = "admin",
+}: {
+  variant?: "admin" | "customer";
+}) {
   const toast = useToast();
   const [supported, setSupported] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
@@ -170,11 +174,14 @@ export function PushNotificationsCard() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-serif text-2xl font-medium">
-            Notificaciones Push en este dispositivo
+            {variant === "admin"
+              ? "Notificaciones Push en este dispositivo"
+              : "Alertas de mis pedidos"}
           </h2>
           <p className="mt-1 text-xs text-yaya-muted">
-            Recibe una alerta instantánea en tu celular o computador cada vez que
-            ingrese una solicitud nueva.
+            {variant === "admin"
+              ? "Recibe una alerta instantánea en tu celular o computador cada vez que ingrese una solicitud nueva."
+              : "Recibe una notificación en este dispositivo cuando confirmemos tus joyas o estén listas para entrega."}
           </p>
         </div>
         <span

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AdminOrdersPanel } from "@/components/admin/AdminOrdersPanel";
 import { AdminOverview } from "@/components/admin/AdminOverview";
+import { AdminPushSync } from "@/components/admin/AdminPushSync";
 import { AdminShell, AdminTab } from "@/components/admin/AdminShell";
 import { BulkUploadModal } from "@/components/admin/BulkUploadModal";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
@@ -456,6 +457,7 @@ export function AdminDashboard() {
       }
       onLogout={handleLogout}
     >
+      <AdminPushSync isAdmin={user?.role === "admin"} />
       {actionError && (
         <div
           role="alert"

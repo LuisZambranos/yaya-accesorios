@@ -13,7 +13,10 @@ from app.core.email_service import (
     send_customer_order_confirmation_email,
     send_customer_order_status_email,
 )
-from app.core.push_service import notify_admins_new_order
+from app.core.push_service import (
+    notify_admins_new_order,
+    notify_customer_order_status,
+)
 from app.core.revalidate import trigger_catalog_revalidation
 from app.core.security import get_current_user, get_optional_current_user, require_admin
 from app.core.utils import normalize_phone_cl
@@ -471,13 +474,15 @@ def admin_update_order_status(
         trigger_catalog_revalidation(slugs=affected_slugs)
 
     updated = _load_order_by_id(db, order.id)
-    if updated and payload.notify_customer:
-        _, store_phone = _get_store_settings(db)
-        send_customer_order_status_email(
-            updated,
-            store_phone=store_phone,
-            note=payload.note.strip() if payload.note else None,
-        )
+    if updated:
+        if payload.notify_customer:
+            _, store_phone = _get_store_settings(db)
+            send_customer_order_status_email(
+                updated,
+                store_phone=store_phone,
+                note=payload.note.strip() if payload.note else None,
+            )
+        notify_customer_order_status(db, updated)
 
     return _serialize_admin_order(updated)
 

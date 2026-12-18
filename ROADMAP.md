@@ -354,3 +354,10 @@ Estas mejoras complementan tus ideas sin inflar el alcance y están pensadas esp
   - Agregado `EMAIL_PROVIDER=smtp` con `smtplib` (Gmail App Password) junto a `resend` y `console` en `config.py`, `email_service.py` y `.env.example`, permitiendo enviar correos reales a cualquier cliente sin dominio propio.
 - **2026-12-18 (Sugerencia de instalación PWA en bottom sheet):**
   - Nuevo `PwaInstallSheet.tsx` montado en `layout.tsx`: a los 2 segundos de entrar al sitio sale desde abajo un bottom sheet con esquinas superiores redondeadas y colores Yaya (vino/acento/oro) para instalar la app (1 toque en Android/Chrome, 3 pasos ilustrados en iOS Safari y aviso para navegadores embebidos IG/WhatsApp); sin regla de 7 días y oculto en `/checkout`, `/login` y modo standalone.
+- **2026-12-18 (Auto-renovación silenciosa de suscripción Push):**
+  - Agregado `AdminPushSync.tsx` en `AdminDashboard.tsx`: si `Notification.permission === "granted"`, verifica la suscripción actual al entrar a `/admin`, la recrea si se perdió por borrado de caché y la re-sincroniza con `POST /api/v1/push/subscribe`.
+  - Agregado handler `pushsubscriptionchange` en `public/sw.js` para rotación en segundo plano.
+- **2026-12-18 (Web Push habilitado también para clientes):**
+  - Endpoints `/v1/push/subscribe`, `/unsubscribe` y `/test` abiertos a cualquier usuario autenticado (`get_current_user`).
+  - Agregado `notify_customer_order_status` en `push_service.py` y conectado en `PATCH /v1/admin/orders/{id}/status` para notificar en tiempo real al cliente cuando cambia el estado de su solicitud.
+  - Conectado `PushNotificationsCard` (`variant="customer"`) y `AdminPushSync` en `/mi-cuenta` (pestaña **Mis datos**).

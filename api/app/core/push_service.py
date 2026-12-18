@@ -100,3 +100,46 @@ def notify_admins_new_order(db: Session, order: Order) -> int:
             sent += 1
     db.commit()
     return sent
+
+
+STATUS_PUSH_LABELS: dict[str, str] = {
+    "pending": "Recibida",
+    "checking_supplier": "Consultando con proveedor",
+    "confirmed": "Confirmado",
+    "in_preparation": "En preparación",
+    "ready": "Listo para entrega",
+    "completed": "Realizado",
+    "cancelled": "Cancelado",
+}
+
+
+def notify_customer_order_status(db: Session, order: Order) -> int:
+    """Envía notificación push al cliente dueño del pedido cuando cambia de estado."""
+    if not is_push_configured() or not order.user_id:
+        return 0
+
+    subs = list(
+        db.scalars(
+            select(PushSubscription).where(
+                PushSubscription.user_id == order.user_id,
+                PushSubscription.is_active.is_(True),
+            )
+        )
+    )
+    if not subs:
+        return 0
+
+    status_label = STATUS_PUSH_LABELS.get(order.status, order.status)
+    payload = {
+        "title": f"Solicitud {order.order_code} · {status_label}",
+        "body": "Toca para ver el detalle actualizado de tu pedido en Accesorios Yaya.",
+        "url": f"/pedido/{order.order_code}?token={order.tracking_token}",
+        "tag": f"order-{order.order_code}",
+    }
+
+    sent = 0
+    for sub in subs:
+        if send_push_to_subscription(db, sub, payload):
+            sent += 1
+    db.commit()
+    return sent

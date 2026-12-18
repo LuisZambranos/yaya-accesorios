@@ -93,8 +93,12 @@ self.addEventListener("notificationclick", (event) => {
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
+        const isAdminTarget = targetUrl.includes("/admin");
         for (const client of clientList) {
-          if (client.url.includes("/admin") && "focus" in client) {
+          const matchesScope = isAdminTarget
+            ? client.url.includes("/admin")
+            : client.url.startsWith(self.location.origin);
+          if (matchesScope && "focus" in client) {
             client.navigate(targetUrl);
             return client.focus();
           }
@@ -104,5 +108,30 @@ self.addEventListener("notificationclick", (event) => {
         }
         return undefined;
       })
+  );
+});
+
+// Si el navegador rota la suscripción push en segundo plano, re-sincroniza con el backend
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    self.registration.pushManager
+      .getSubscription()
+      .then(async (sub) => {
+        if (!sub) return;
+        const json = sub.toJSON();
+        await fetch("/api/v1/push/subscribe", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: (json.keys && json.keys.p256dh) || "",
+              auth: (json.keys && json.keys.auth) || "",
+            },
+          }),
+        });
+      })
+      .catch(() => undefined)
   );
 });
