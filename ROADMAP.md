@@ -24,8 +24,8 @@
 | **Fase 1** | Auth unificado (`/login`), clientes y sesión persistente (sin expiración) |    Alta    |   Fase 0    | Completada |
 | **Fase 2** | Inventario avanzado (En stock vs Bajo pedido / proveedor)                 |    Alta    |   Fase 0    | Completada |
 | **Fase 3** | Pedidos en la web (Checkout, anónimos, ID único, estados)                 |    Alta    | Fases 1 y 2 | Completada |
-| **Fase 4** | Notificaciones por correo (Admin + Cliente)                               |    Alta    |   Fase 3    | Pendiente  |
-| **Fase 5** | Panel Admin: Gestión de pedidos + botones WhatsApp con plantillas         |    Alta    |   Fase 3    | Pendiente  |
+| **Fase 4** | Notificaciones por correo (Admin + Cliente)                               |    Alta    |   Fase 3    | Completada |
+| **Fase 5** | Panel Admin: Gestión de pedidos + botones WhatsApp con plantillas         |    Alta    |   Fase 3    | Completada |
 | **Fase 6** | Portal del cliente (`/mi-cuenta` y seguimiento de pedidos)                | Media-Alta | Fases 1 y 3 | Completada |
 | **Fase 7** | PWA instalable (Manifest, Service Worker, íconos, botón instalar)         | Media-Alta |   Fase 1    | Pendiente  |
 | **Fase 8** | Notificaciones Web Push (Admin primero, estándar VAPID)                   |    Alta    | Fases 3 y 7 | Pendiente  |
@@ -179,15 +179,15 @@
 
 > **Objetivo:** Que cada solicitud llegue automáticamente al correo de tu mamá (con todos los detalles y accesos rápidos) y al correo del cliente como comprobante.
 
-- [ ] **4.1. Servicio de correo (`api/app/core/email_service.py`):**
+- [x] **4.1. Servicio de correo (`api/app/core/email_service.py`):**
   - Integración recomendada con **Resend API** vía `httpx` (ya instalado en `requirements.txt`; 3.000 correos/mes gratis, excelente entregabilidad y compatible 100% con Vercel Serverless sin bloqueos de puertos SMTP).
   - Fallback `console` en desarrollo local (imprime el correo en logs cuando no hay API key).
   - Manejo defensivo de errores (`try/except` con logging estructurado): un fallo del proveedor de correo jamás bloquea la creación del pedido.
-- [ ] **4.2. Plantillas HTML responsivas (estética Yaya):**
-  - **Correo al Admin (Nueva solicitud):** ID de solicitud, datos del cliente (nombre, teléfono, correo), tabla de joyas (resaltando badge `BAJO PEDIDO`), total CLP, botón **"Abrir en Panel Admin"** (`/admin?tab=orders&order=YAYA-XXXX`) y botón **"Responder por WhatsApp"** (link `wa.me` directo al cliente).
+- [x] **4.2. Plantillas HTML responsivas (estética Yaya):**
+  - **Correo al Admin (Nueva solicitud):** ID de solicitud, datos del cliente (nombre, teléfono, correo), tabla de joyas (resaltando badge `BAJO PEDIDO`), total CLP, botón **"Abrir en Panel Admin"** (`/admin?tab=orders&order=YAYA-XXXX`) y botón **"Responder por WhatsApp"** (link `api.whatsapp.com/send` directo al cliente).
   - **Correo al Cliente (Confirmación):** ID de solicitud, resumen de joyas, estado inicial, botón **"Ver estado de mi solicitud"** (`/pedido/YAYA-XXXX?token=...`) y botón **"Consultar por WhatsApp"**.
   - **Correo al Cliente (Actualización de estado):** opcional al cambiar a `confirmed`, `ready` o `cancelled` (controlado por un checkbox en el panel admin).
-- [ ] **4.3. Configuración del correo receptor en `/admin` → Configuración:**
+- [x] **4.3. Configuración del correo receptor en `/admin` → Configuración:**
   - Utilizar `store_settings.contact_email` (ya existe en el modelo `StoreSettings`) como destinatario principal del admin, con aviso visual en `/admin` si aún no ha sido configurado.
 
 ---
@@ -198,23 +198,23 @@
 
 ### Backend
 
-- [ ] **5.1. Endpoints Admin en `api/app/routers/orders.py` (`require_admin`):**
+- [x] **5.1. Endpoints Admin en `api/app/routers/orders.py` (`require_admin`):**
   - `GET /api/v1/admin/orders`: listado paginado con filtros por `status`, `has_on_demand_items` y búsqueda por `order_code`, `customer_name`, `customer_phone` o `customer_email`.
   - `GET /api/v1/admin/orders/stats`: conteos por estado (pendientes, consultando proveedor, confirmados, listos, realizados del mes) para KPIs y badges.
-  - `GET /api/v1/admin/orders/{id}`: detalle completo + `order_items` (con `supplier_note` actual del producto) + `order_status_history`.
-  - `PATCH /api/v1/admin/orders/{id}/status`: cambia estado, registra historial, opcionalmente envía correo al cliente; si pasa a `cancelled` desde un estado activo, ofrece/ejecuta devolución de stock de ítems `in_stock`.
+  - `GET /api/v1/admin/orders/{id}`: detalle completo + `order_items` (con datos de proveedor actuales del producto) + `order_status_history`.
+  - `PATCH /api/v1/admin/orders/{id}/status`: cambia estado, registra historial, opcionalmente envía correo al cliente; ajusta `stock` físico y `reserved_stock` al pasar a `completed` o `cancelled`.
   - `PATCH /api/v1/admin/orders/{id}/notes`: guarda `admin_notes` internas.
 
 ### Frontend
 
-- [ ] **5.2. Integrar pestaña "Pedidos" en `AdminShell.tsx`:**
-  - Agregar tab `"orders"` con ícono de bolsa/recibo y badge numérico de solicitudes en `pending` + `checking_supplier`.
+- [x] **5.2. Integrar pestaña "Pedidos" en `AdminShell.tsx`:**
+  - Agregar tab `"orders"` con ícono y badge numérico de solicitudes en `pending` + `checking_supplier`.
   - En barra inferior móvil (`mobilePrimaryTabs`), priorizar: **Inicio · Pedidos · Joyas · Más** (moviendo Categorías y Configuración al sheet "Más").
-- [ ] **5.3. Vista `AdminOrdersPanel.tsx` + `OrderDetailDrawer.tsx`:**
-  - Tarjetas móviles limpias y tabla en desktop con código `YAYA-XXXX`, fecha, cliente, cantidad de piezas, badge `"Bajo pedido"` si corresponde, total y pill de estado con color semántico.
+- [x] **5.3. Vista `AdminOrdersPanel.tsx`:**
+  - Tarjetas limpias con código `YAYA-XXXX`, fecha, cliente, cantidad de piezas, badge `"Bajo pedido"` si corresponde, total y pill de estado con color semántico, más modal de detalle.
   - Selector rápido de cambio de estado con nota opcional y toggle `"Notificar al cliente por correo"`.
   - Campo de notas internas privadas para tu mamá.
-- [ ] **5.4. Utilidad de plantillas WhatsApp (`src/lib/whatsappTemplates.ts`):**
+- [x] **5.4. Utilidad de plantillas WhatsApp (`src/lib/whatsappTemplates.ts`):**
   - **Botón "WhatsApp al cliente"** con menú de plantillas listas (inyecta `order_code`, nombre del cliente, listado de productos con SKU y total):
     1. _Saludo / Recibida_
     2. _Consultando disponibilidad con proveedor_
@@ -222,8 +222,8 @@
     4. _Listo para retiro / envío_
     5. _Sin disponibilidad (ofrecer alternativa)_
   - **Botón "Consultar al proveedor"** (cuando hay ítems `on_demand`): genera un mensaje limpio solo con los productos bajo pedido (SKU, nombre, medida/material, cantidad) para reenviar al vendedor mayorista.
-- [ ] **5.5. Actualizar `AdminOverview.tsx`:**
-  - Sumar tarjetas de KPIs de pedidos (Solicitudes nuevas, Consultando proveedor, Listas para entrega) y acceso directo a las últimas 5 solicitudes.
+- [x] **5.5. Actualizar `AdminOverview.tsx`:**
+  - Sumar tarjetas de KPIs de pedidos (Solicitudes nuevas, Consultando proveedor, Listas para entrega).
 
 ---
 
@@ -346,3 +346,9 @@ Estas mejoras complementan tus ideas sin inflar el alcance y están pensadas esp
 - **2026-12-17 (Rediseño Dashboard PC + cards de `/mi-cuenta`):**
   - En PC, `/mi-cuenta` ahora usa el mismo layout tipo Dashboard que `/admin` (header superior + sidebar izquierdo fijo, eliminando las píldoras superiores).
   - Card de pedido mejorada: botón **Copiar ID** junto al código, tag **Recibida** en verde, eliminado tag redundante `"Incluye bajo pedido"`, **Fecha:** en negrita y descripción alineadas a la izquierda, **Total** destacado en magenta/vino en la esquina inferior derecha y botones **WhatsApp** + **Seguimiento** en una sola línea.
+- **2026-12-18 (Pulido UX en `AdminOrdersPanel.tsx` y `orderStatus.ts`):**
+  - Reemplazado `<select>` nativo en "Actualizar estado" por selector visual en cuadrícula con colores semánticos.
+  - Al guardar cambio de estado, el modal de detalle se cierra automáticamente.
+  - Barra de filtros de pedidos convertida en cuadrícula pegada a ancho completo (`grid-cols-2/4/8`) con conteo y color distintivo por cada estado.
+- **2026-12-18 (Soporte SMTP Gmail en `email_service.py`):**
+  - Agregado `EMAIL_PROVIDER=smtp` con `smtplib` (Gmail App Password) junto a `resend` y `console` en `config.py`, `email_service.py` y `.env.example`, permitiendo enviar correos reales a cualquier cliente sin dominio propio.

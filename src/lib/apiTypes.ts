@@ -125,3 +125,34 @@ export interface ApiOrder {
   items: ApiOrderItem[];
   history: ApiOrderStatusHistory[];
 }
+
+export interface ApiAdminOrderItem extends ApiOrderItem {
+  supplier_name?: string | null;
+  supplier_sku?: string | null;
+  supplier_url?: string | null;
+  supplier_note?: string | null;
+}
+
+export interface ApiAdminOrder extends Omit<ApiOrder, "items"> {
+  admin_notes?: string | null;
+  items: ApiAdminOrderItem[];
+}
+
+export interface ApiAdminOrderListResponse {
+  items: ApiAdminOrder[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface ApiAdminOrderStats {
+  pending: number;
+  checking_supplier: number;
+  confirmed: number;
+  in_preparation: number;
+  ready: number;
+  completed: number;
+  cancelled: number;
+  active_total: number;
+}

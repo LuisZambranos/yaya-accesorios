@@ -23,10 +23,14 @@ class Settings(BaseSettings):
     auth_cookie_name: str = "yaya_access_token"
     refresh_cookie_name: str = "yaya_refresh_token"
 
-    # Notificaciones por correo (console | resend)
+    # Notificaciones por correo (console | resend | smtp)
     email_provider: str = "console"
     resend_api_key: str = ""
-    email_from: str = "Accesorios Yaya <onboarding@resend.dev>"
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    email_from: str = "Accesorios Yaya <accesorios.yaya.cl@gmail.com>"
     admin_notification_email: str = ""
 
     # Web Push (VAPID)

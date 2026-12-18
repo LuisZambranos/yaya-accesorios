@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ClipboardList,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -15,7 +16,12 @@ import {
 import { buttonStyles } from "@/components/ui/Button";
 import { ApiUser } from "@/lib/apiTypes";
 
-export type AdminTab = "overview" | "inventory" | "categories" | "settings";
+export type AdminTab =
+  | "overview"
+  | "orders"
+  | "inventory"
+  | "categories"
+  | "settings";
 
 export interface AdminNavItem {
   id: AdminTab;
@@ -30,6 +36,7 @@ interface AdminShellProps {
   onTabChange: (tab: AdminTab) => void;
   user: ApiUser | null;
   pendingCount: number;
+  ordersBadgeCount?: number;
   onLogout: () => void;
   children: ReactNode;
 }
@@ -44,6 +51,7 @@ export function AdminShell({
   onTabChange,
   user,
   pendingCount,
+  ordersBadgeCount = 0,
   onLogout,
   children,
 }: AdminShellProps) {
@@ -55,6 +63,13 @@ export function AdminShell({
       label: "Resumen",
       shortLabel: "Inicio",
       icon: LayoutDashboard,
+    },
+    {
+      id: "orders",
+      label: "Pedidos",
+      shortLabel: "Pedidos",
+      icon: ClipboardList,
+      badge: ordersBadgeCount > 0 ? ordersBadgeCount : undefined,
     },
     {
       id: "inventory",
@@ -99,13 +114,14 @@ export function AdminShell({
 
   // En móvil, los 3 accesos principales van fijos en la barra inferior + botón "Más"
   const mobilePrimaryTabs = navItems.slice(0, 3);
-  const isMoreActive = activeTab === "settings";
+  const isMoreActive =
+    activeTab === "categories" || activeTab === "settings";
 
   return (
     <div className="min-h-screen bg-yaya-bg pb-24 text-yaya-wine md:pb-10">
       {/* Header superior del Dashboard */}
       <header className="sticky top-0 z-30 border-b border-yaya-wine/10 bg-yaya-bg/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-6">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 md:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/admin"
@@ -152,11 +168,11 @@ export function AdminShell({
       </header>
 
       {/* Cuerpo principal: Sidebar Desktop + Contenido */}
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-5 md:flex-row md:px-6 md:pt-7">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 pt-5 md:flex-row md:px-6 md:pt-7">
         {/* Sidebar lateral (solo Desktop) */}
         <aside
           aria-label="Menú de administración"
-          className="hidden w-60 shrink-0 md:block"
+          className="hidden w-56 shrink-0 md:block"
         >
           <div className="sticky top-20 rounded-3xl border border-yaya-wine/10 bg-yaya-white p-3 shadow-sm">
             <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-yaya-muted">

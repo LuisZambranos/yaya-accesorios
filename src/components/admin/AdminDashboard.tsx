@@ -14,6 +14,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { AdminOrdersPanel } from "@/components/admin/AdminOrdersPanel";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminShell, AdminTab } from "@/components/admin/AdminShell";
 import { BulkUploadModal } from "@/components/admin/BulkUploadModal";
@@ -25,6 +26,9 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/apiClient";
 import {
+  ApiAdminOrder,
+  ApiAdminOrderListResponse,
+  ApiAdminOrderStats,
   ApiCategory,
   ApiProduct,
   ApiProductListResponse,
@@ -64,6 +68,9 @@ export function AdminDashboard() {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [products, setProducts] = useState<ApiProduct[]>([]);
+  const [orders, setOrders] = useState<ApiAdminOrder[]>([]);
+  const [orderStats, setOrderStats] = useState<ApiAdminOrderStats | null>(null);
+  const [initialOrderCode, setInitialOrderCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -129,11 +136,14 @@ export function AdminDashboard() {
       }
       setUser(meData);
 
-      const [catRes, prodRes, settingsRes] = await Promise.all([
-        fetch("/api/v1/categories", { cache: "no-store" }),
-        apiFetch("/api/v1/products/admin?page_size=600", { cache: "no-store" }),
-        fetch("/api/v1/settings", { cache: "no-store" }),
-      ]);
+      const [catRes, prodRes, settingsRes, ordersRes, orderStatsRes] =
+        await Promise.all([
+          fetch("/api/v1/categories", { cache: "no-store" }),
+          apiFetch("/api/v1/products/admin?page_size=600", { cache: "no-store" }),
+          fetch("/api/v1/settings", { cache: "no-store" }),
+          apiFetch("/api/v1/admin/orders?page_size=100", { cache: "no-store" }),
+          apiFetch("/api/v1/admin/orders/stats", { cache: "no-store" }),
+        ]);
 
       if (catRes.ok) {
         setCategories((await catRes.json()) as ApiCategory[]);
@@ -148,6 +158,13 @@ export function AdminDashboard() {
         setWhatsappPhone(s.whatsapp_phone);
         setContactEmail(s.contact_email ?? "");
       }
+      if (ordersRes.ok) {
+        const oData = (await ordersRes.json()) as ApiAdminOrderListResponse;
+        setOrders(oData.items);
+      }
+      if (orderStatsRes.ok) {
+        setOrderStats((await orderStatsRes.json()) as ApiAdminOrderStats);
+      }
     } catch {
       setActionError("No se pudo conectar con el servidor.");
     } finally {
@@ -156,6 +173,23 @@ export function AdminDashboard() {
   }, [router]);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const tabParam = sp.get("tab");
+      const orderParam = sp.get("order");
+      if (
+        tabParam === "orders" ||
+        tabParam === "inventory" ||
+        tabParam === "categories" ||
+        tabParam === "settings"
+      ) {
+        setActiveTab(tabParam);
+      }
+      if (orderParam) {
+        setInitialOrderCode(orderParam);
+        setActiveTab("orders");
+      }
+    }
     loadData();
   }, [loadData]);
 
@@ -415,6 +449,9 @@ export function AdminDashboard() {
       }}
       user={user}
       pendingCount={reviewCounts.pending}
+      ordersBadgeCount={
+        (orderStats?.pending ?? 0) + (orderStats?.checking_supplier ?? 0)
+      }
       onLogout={handleLogout}
     >
       {actionError && (
@@ -430,6 +467,8 @@ export function AdminDashboard() {
         <AdminOverview
           products={products}
           categories={categories}
+          orderStats={orderStats}
+          contactEmail={contactEmail}
           onNavigate={setActiveTab}
           onOpenNewProduct={() => {
             setEditingProduct(null);
@@ -440,6 +479,33 @@ export function AdminDashboard() {
             setReviewFilter("pending");
             setVisibleLimit(ADMIN_PAGE_STEP);
             setActiveTab("inventory");
+          }}
+        />
+      )}
+
+      {activeTab === "orders" && (
+        <AdminOrdersPanel
+          orders={orders}
+          stats={orderStats}
+          initialOrderCode={initialOrderCode}
+          onOrderUpdated={(updated) => {
+            setOrders((prev) =>
+              prev.map((o) => (o.id === updated.id ? updated : o))
+            );
+            apiFetch("/api/v1/admin/orders/stats", { cache: "no-store" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((s) => {
+                if (s) setOrderStats(s as ApiAdminOrderStats);
+              })
+              .catch(() => {});
+            apiFetch("/api/v1/products/admin?page_size=600", {
+              cache: "no-store",
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((p) => {
+                if (p) setProducts((p as ApiProductListResponse).items);
+              })
+              .catch(() => {});
           }}
         />
       )}

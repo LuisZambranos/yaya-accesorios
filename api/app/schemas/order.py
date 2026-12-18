@@ -1,4 +1,4 @@
-"""Esquemas Pydantic v2 para pedidos/solicitudes, ítems e historial."""
+"""Esquemas Pydantic v2 para pedidos/solicitudes, ítems, historial y panel admin."""
 
 from datetime import datetime
 from typing import Literal
@@ -44,6 +44,13 @@ class OrderItemOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class OrderAdminItemOut(OrderItemOut):
+    supplier_name: str | None = None
+    supplier_sku: str | None = None
+    supplier_url: str | None = None
+    supplier_note: str | None = None
+
+
 class OrderStatusHistoryOut(BaseModel):
     id: int
     from_status: str | None
@@ -71,3 +78,37 @@ class OrderPublicOut(BaseModel):
     history: list[OrderStatusHistoryOut] = []
 
     model_config = {"from_attributes": True}
+
+
+class OrderAdminOut(OrderPublicOut):
+    admin_notes: str | None = None
+    items: list[OrderAdminItemOut] = []
+
+
+class OrderAdminListResponse(BaseModel):
+    items: list[OrderAdminOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+class OrderAdminStatsOut(BaseModel):
+    pending: int = 0
+    checking_supplier: int = 0
+    confirmed: int = 0
+    in_preparation: int = 0
+    ready: int = 0
+    completed: int = 0
+    cancelled: int = 0
+    active_total: int = 0
+
+
+class OrderStatusUpdateRequest(BaseModel):
+    status: OrderStatus
+    note: str | None = Field(default=None, max_length=500)
+    notify_customer: bool = False
+
+
+class OrderNotesUpdateRequest(BaseModel):
+    admin_notes: str | None = Field(default=None, max_length=2000)
