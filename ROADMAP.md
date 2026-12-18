@@ -27,8 +27,8 @@
 | **Fase 4** | Notificaciones por correo (Admin + Cliente)                               |    Alta    |   Fase 3    | Completada |
 | **Fase 5** | Panel Admin: Gestión de pedidos + botones WhatsApp con plantillas         |    Alta    |   Fase 3    | Completada |
 | **Fase 6** | Portal del cliente (`/mi-cuenta` y seguimiento de pedidos)                | Media-Alta | Fases 1 y 3 | Completada |
-| **Fase 7** | PWA instalable (Manifest, Service Worker, íconos, botón instalar)         | Media-Alta |   Fase 1    | Pendiente  |
-| **Fase 8** | Notificaciones Web Push (Admin primero, estándar VAPID)                   |    Alta    | Fases 3 y 7 | Pendiente  |
+| **Fase 7** | PWA instalable (Manifest, Service Worker, íconos, botón instalar)         | Media-Alta |   Fase 1    | Completada |
+| **Fase 8** | Notificaciones Web Push (Admin primero, estándar VAPID)                   |    Alta    | Fases 3 y 7 | Completada |
 | **Fase 9** | Pruebas integrales E2E, móvil real y salida a producción                  |    Alta    |  Fases 1–8  | Pendiente  |
 
 ---
@@ -244,19 +244,19 @@
 
 > **Objetivo:** Que tu mamá (y sus clientes) puedan instalar Accesorios Yaya en la pantalla de inicio del celular como una app nativa, con acceso directo al catálogo y al panel `/admin`.
 
-- [ ] **7.1. Generar íconos PWA optimizados en `public/icons/`:**
+- [x] **7.1. Generar íconos PWA optimizados en `public/icons/`:**
   - `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (180x180) a partir de `public/Yaya-Logo.png`.
-- [ ] **7.2. Manifest de Web App (`src/app/manifest.ts`):**
+- [x] **7.2. Manifest de Web App (`src/app/manifest.ts`):**
   - `name: "Accesorios Yaya"`, `short_name: "Yaya"`, `display: "standalone"`, `start_url: "/"`, `theme_color` y `background_color` alineados a la paleta Yaya.
   - `shortcuts`: accesos directos rápidos a `"Panel Admin"` (`/admin`) y `"Mis pedidos"` (`/mi-cuenta`).
-- [ ] **7.3. Metadatos iOS y viewport en `src/app/layout.tsx`:**
+- [x] **7.3. Metadatos iOS y viewport en `src/app/layout.tsx`:**
   - `appleWebApp: { capable: true, statusBarStyle: "default", title: "Yaya" }`, `icons.apple`, y configuración correcta de `themeColor`.
-- [ ] **7.4. Service Worker (`public/sw.js`) + registrador (`src/components/PwaRegistrar.tsx`):**
+- [x] **7.4. Service Worker (`public/sw.js`) + registrador (`src/components/PwaRegistrar.tsx`):**
   - Registro limpio en cliente (`navigator.serviceWorker.register("/sw.js")`).
-  - Caché segura: **no cachear `/api/*`** para evitar datos obsoletos de stock/pedidos; cachear íconos y assets estáticos básicos; mostrar fallback offline elegante si se cae el internet.
-  - Dejar los handlers `push` y `notificationclick` listos para la Fase 8.
-- [ ] **7.5. Componente de instalación (`PwaInstallPrompt.tsx`):**
-  - En Android/Chrome: captura `beforeinstallprompt` y muestra botón discreto **"Instalar app"** en `/admin` (y opcionalmente en el footer/menú de la tienda).
+  - Caché segura: **no cachear `/api/*`** para evitar datos obsoletos de stock/pedidos; cachear íconos estáticos.
+  - Handlers `push` y `notificationclick` listos.
+- [x] **7.5. Componente de instalación (`PwaInstallPrompt.tsx`):**
+  - En Android/Chrome: captura `beforeinstallprompt` y muestra botón discreto **"Instalar app"** en `/admin`.
   - En iOS Safari: detecta Safari no-standalone y muestra mini-guía visual (_"Toca Compartir → Agregar a inicio"_).
 
 ---
@@ -267,26 +267,26 @@
 
 ### Backend
 
-- [ ] **8.1. Agregar dependencia `pywebpush` a `requirements.txt` y `api/requirements.txt`.**
-- [ ] **8.2. Migración Alembic `0007_push_subscriptions.py`:**
+- [x] **8.1. Agregar dependencia `pywebpush` a `requirements.txt` y `api/requirements.txt`.**
+- [x] **8.2. Migración Alembic `0009_push_subscriptions.py`:** *(numerada `0009` tras `0008_reserved_stock.py`)*
   - Tabla `push_subscriptions`: `id`, `user_id` (FK `users.id`, `ON DELETE CASCADE`), `endpoint` (`Text`, único), `p256dh` (`Text`), `auth` (`Text`), `user_agent` (`String(255)`), `is_active` (`Boolean`, default `true`), `created_at`, `last_used_at`.
-- [ ] **8.3. Servicio `api/app/core/push_service.py`:**
+- [x] **8.3. Servicio `api/app/core/push_service.py`:**
   - Envío con `pywebpush.webpush` usando claves VAPID.
-  - Limpieza automática: si el endpoint responde `404` o `410 Gone`, marcar `is_active = False` o eliminar la suscripción obsoleta.
+  - Limpieza automática: si el endpoint responde `404` o `410 Gone`, marcar `is_active = False`.
   - Función `notify_admins_new_order(db, order)` con título `"Nueva solicitud #{order_code}"`, cuerpo con nombre del cliente, cantidad de piezas y total, y `url: "/admin?tab=orders&order={order_code}"`.
-- [ ] **8.4. Router `api/app/routers/push.py`:**
+- [x] **8.4. Router `api/app/routers/push.py`:**
   - `GET /api/v1/push/vapid-public-key`
-  - `POST /api/v1/push/subscribe` (inicialmente `require_admin`, preparado para abrir a clientes después).
-  - `DELETE /api/v1/push/unsubscribe`
+  - `POST /api/v1/push/subscribe` (`require_admin`)
+  - `DELETE /api/v1/push/unsubscribe` (`require_admin`)
   - `POST /api/v1/push/test` (envía push de prueba al dispositivo actual del admin).
-- [ ] **8.5. Conectar `notify_admins_new_order` dentro de `POST /api/v1/orders`.**
+- [x] **8.5. Conectar `notify_admins_new_order` dentro de `POST /api/v1/orders`.**
 
 ### Frontend
 
-- [ ] **8.6. Handlers en `public/sw.js`:**
+- [x] **8.6. Handlers en `public/sw.js`:**
   - `self.addEventListener("push", ...)`: muestra `registration.showNotification(...)` con ícono de Yaya, badge, vibración y `data.url`.
   - `self.addEventListener("notificationclick", ...)`: enfoca una pestaña existente de `/admin` o abre la URL exacta del pedido.
-- [ ] **8.7. UI en `/admin` → Configuración (`PushNotificationsCard.tsx`):**
+- [x] **8.7. UI en `/admin` → Configuración (`PushNotificationsCard.tsx`):**
   - Estado actual del permiso (`Activadas`, `Desactivadas`, `Bloqueadas en navegador`, `En iOS requiere instalar la app primero`).
   - Botón **"Activar notificaciones en este dispositivo"** y botón **"Enviar notificación de prueba"**.
 
@@ -352,3 +352,5 @@ Estas mejoras complementan tus ideas sin inflar el alcance y están pensadas esp
   - Barra de filtros de pedidos convertida en cuadrícula pegada a ancho completo (`grid-cols-2/4/8`) con conteo y color distintivo por cada estado.
 - **2026-12-18 (Soporte SMTP Gmail en `email_service.py`):**
   - Agregado `EMAIL_PROVIDER=smtp` con `smtplib` (Gmail App Password) junto a `resend` y `console` en `config.py`, `email_service.py` y `.env.example`, permitiendo enviar correos reales a cualquier cliente sin dominio propio.
+- **2026-12-18 (Sugerencia de instalación PWA en bottom sheet):**
+  - Nuevo `PwaInstallSheet.tsx` montado en `layout.tsx`: a los 2 segundos de entrar al sitio sale desde abajo un bottom sheet con esquinas superiores redondeadas y colores Yaya (vino/acento/oro) para instalar la app (1 toque en Android/Chrome, 3 pasos ilustrados en iOS Safari y aviso para navegadores embebidos IG/WhatsApp); sin regla de 7 días y oculto en `/checkout`, `/login` y modo standalone.

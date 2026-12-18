@@ -13,6 +13,7 @@ from app.core.email_service import (
     send_customer_order_confirmation_email,
     send_customer_order_status_email,
 )
+from app.core.push_service import notify_admins_new_order
 from app.core.revalidate import trigger_catalog_revalidation
 from app.core.security import get_current_user, get_optional_current_user, require_admin
 from app.core.utils import normalize_phone_cl
@@ -226,6 +227,7 @@ def create_order(
         admin_email, store_phone = _get_store_settings(db)
         send_admin_new_order_email(created, admin_email)
         send_customer_order_confirmation_email(created, store_phone)
+        notify_admins_new_order(db, created)
 
     return created
 

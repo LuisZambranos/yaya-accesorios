@@ -19,7 +19,9 @@ import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminShell, AdminTab } from "@/components/admin/AdminShell";
 import { BulkUploadModal } from "@/components/admin/BulkUploadModal";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
+import { PushNotificationsCard } from "@/components/admin/PushNotificationsCard";
 import { useAuth } from "@/components/AuthProvider";
+import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -512,7 +514,11 @@ export function AdminDashboard() {
 
       {/* Pestaña Configuración */}
       {activeTab === "settings" && (
-        <section className="rounded-3xl border border-yaya-wine/10 bg-yaya-white p-5 shadow-sm sm:p-6">
+        <div className="space-y-5">
+          <PwaInstallPrompt />
+          <PushNotificationsCard />
+
+          <section className="rounded-3xl border border-yaya-wine/10 bg-yaya-white p-5 shadow-sm sm:p-6">
           <h1 className="font-serif text-3xl font-medium">
             Configuración de la tienda
           </h1>
@@ -593,6 +599,7 @@ export function AdminDashboard() {
             </div>
           </form>
         </section>
+        </div>
       )}
 
       {/* Pestaña Categorías */}

@@ -11,6 +11,7 @@ from app.routers import (
     media,
     orders,
     products,
+    push,
 )
 from app.routers import (
     settings as store_settings,
@@ -32,5 +33,6 @@ app.include_router(products.router, prefix="/api")
 app.include_router(media.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(orders.admin_router, prefix="/api")
+app.include_router(push.router, prefix="/api")
 app.include_router(store_settings.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")
